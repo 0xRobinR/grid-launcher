@@ -49,12 +49,13 @@ import app.gridlauncher.ui.theme.Palette
 
 private class Lesson(val art: Art, val title: String, val body: String)
 
-private enum class Art { QUICK_ACTIONS, APP_MENU, EDIT_MODE, MOVE_RESIZE, MAKE_ROOM, UNDO, SCREENS, ADD_SCREEN, AUTO_SCREEN, TEXT_LABEL, FOLDERS, GESTURES, BOARD, SHARE, SCAN, LIVE }
+private enum class Art { QUICK_ACTIONS, APP_MENU, EDIT_MODE, MOVE_APPS, MOVE_RESIZE, MAKE_ROOM, UNDO, SCREENS, ADD_SCREEN, AUTO_SCREEN, TEXT_LABEL, FOLDERS, GESTURES, BOARD, SHARE, SCAN, LIVE }
 
 private val LESSONS = listOf(
     Lesson(Art.QUICK_ACTIONS, "Quick actions", "The buttons under an app open its shortcuts straight away: Selfie under Camera, Compose under Mail. Choose none, one or two in Settings."),
     Lesson(Art.APP_MENU, "Long-press an app", "Hold an app for all its shortcuts, pins, favorites, folders, app info, hide and uninstall."),
     Lesson(Art.EDIT_MODE, "Edit a screen", "Long-press empty space or a widget. The screen opens in edit mode, with Add widget, Screen, Wallpaper and Settings at the bottom."),
+    Lesson(Art.MOVE_APPS, "Move apps", "In edit mode, hold an app for a moment, then drag it where you want it. The others slide out of the way, and the grid scrolls when you reach the top or bottom. On the all-apps screen this switches the order to Custom."),
     Lesson(Art.MOVE_RESIZE, "Move and resize widgets", "In edit mode, drag a widget to move it, and pull a corner to resize it. Every widget resizes both ways. It snaps to edges, the center and other widgets."),
     Lesson(Art.MAKE_ROOM, "Hold to make room", "Drop a widget on another and it overlaps. Hold it there for 2 seconds instead, and the one underneath glides down to make room."),
     Lesson(Art.UNDO, "Undo a change", "Moved something by mistake? Tap the Undo arrow next to Done. Each tap steps back one move, resize or align."),
@@ -282,6 +283,31 @@ private fun DrawScope.drawLesson(art: Art, t: Float) {
             appRow(p, 0.58f, 1f - 0.6f * on)
             box(p, 0.08f, 0.86f, 0.84f, 0.09f * on, El, r = 8f)
             finger(p.x(0.72f), p.y(0.38f), seg(t, 0.1f, 0.45f), alpha = 1f - on)
+        }
+        Art.MOVE_APPS -> {
+            val hold = seg(t, 0.05f, 0.25f)
+            val move = seg(t, 0.3f, 0.68f)
+            val drop = seg(t, 0.72f, 0.8f)
+            fun slot(i: Float): Offset {
+                val col = i % 3
+                val row = kotlin.math.floor(i / 3)
+                return Offset(0.2f + col * 0.3f, 0.16f + row * 0.26f)
+            }
+            box(p, 0.06f, 0.08f, 0.88f, 0.6f, Palette.LineStrong, r = 10f, stroke = 1f, dashed = true)
+            for (i in 1..5) {
+                val at = if (i <= 4) slot(i.toFloat()).let { a -> val b = slot(i - 1f); Offset(lerp(a.x, b.x, move), lerp(a.y, b.y, move)) } else slot(5f)
+                box(p, at.x - 0.09f, at.y, 0.18f, 0.1f, El, r = 5f)
+                box(p, at.x - 0.07f, at.y + 0.12f, 0.14f, 0.018f, Palette.LineStrong, r = 2f)
+            }
+            val from = slot(0f)
+            val to = slot(4f)
+            val c = Offset(lerp(from.x, to.x, move), lerp(from.y, to.y, move))
+            val lift = 0.012f * (hold - drop)
+            box(p, c.x - 0.09f - lift, c.y - lift, 0.18f + 2 * lift, 0.1f + 2 * lift, ElLight, r = 5f)
+            box(p, c.x - 0.09f - lift, c.y - lift, 0.18f + 2 * lift, 0.1f + 2 * lift, accent.copy(alpha = hold - drop), r = 5f, stroke = 1.5f)
+            box(p, c.x - 0.07f, c.y + 0.12f, 0.14f, 0.018f, Palette.LineStrong, r = 2f)
+            finger(p.x(c.x), p.y(c.y + 0.05f), if (move == 0f) hold else 0f, alpha = 1f - seg(t, 0.82f, 0.92f))
+            appRow(p, 0.74f, 0.4f)
         }
         Art.MOVE_RESIZE -> {
             val move = seg(t, 0.08f, 0.4f)

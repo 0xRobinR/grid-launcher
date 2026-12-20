@@ -155,6 +155,7 @@ fun AppGridCell(
     menuOpen: Boolean,
     onOpenMenu: () -> Unit,
     onCloseMenu: () -> Unit,
+    movable: Boolean = false,
 ) {
     val vm = ctx.vm
     val settings = ctx.settings
@@ -168,7 +169,7 @@ fun AppGridCell(
 
     Box {
         Column(
-            Modifier.fillMaxWidth().alpha(if (ctx.editing) 0.32f else 1f),
+            Modifier.fillMaxWidth().alpha(if (ctx.editing && !movable) 0.32f else 1f),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -580,14 +581,14 @@ val FolderIcon by lazy {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun FolderCell(folder: AppFolder, apps: List<AppEntry>, ctx: CellContext, onOpen: () -> Unit) {
+fun FolderCell(folder: AppFolder, apps: List<AppEntry>, ctx: CellContext, movable: Boolean = false, onOpen: () -> Unit) {
     val tile = ctx.settings.gridSize.iconDp
     val mini = (tile * 0.7f - 4f) / 2f
     val count = apps.sumOf { ctx.dotCount(it) }
     Column(
         Modifier
             .fillMaxWidth()
-            .alpha(if (ctx.editing) 0.32f else 1f)
+            .alpha(if (ctx.editing && !movable) 0.32f else 1f)
             .clip(RoundedCornerShape(16.dp))
             .clickable(enabled = !ctx.editing, role = Role.Button, onClickLabel = "Open folder", onClick = onOpen)
             .padding(vertical = 4.dp),

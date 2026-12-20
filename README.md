@@ -93,6 +93,8 @@ Everything else follows the same rule: **fewer things on screen, each one doing 
 
 - **Quick actions under every app:** none, one or two of its shortcuts as buttons, and you pin the
   ones you like.
+- **Drag apps into place:** in edit mode, hold an app and drag it. The others slide aside, and the
+  grid scrolls at the edges. Works on every screen, folders included.
 - **Folders, notification dots and a recents row**, all optional.
 - **App lock:** open chosen apps only after your fingerprint or screen lock.
 - **Hidden apps, a favorites row, icon packs, themed icons** and **work profile** apps, badged, in
@@ -324,6 +326,7 @@ hot or storage runs low. It only runs while you're looking at it.
 | Long-press | An app | All its shortcuts, pins, folders, place on the board, app info, hide, uninstall |
 | Long-press | Empty space or a widget | Edit mode |
 | Drag | A widget, in edit mode | Moves it; it snaps to edges, the center and other widgets |
+| Hold, then drag | An app, in edit mode | Moves it to a new spot; the other apps slide aside |
 | Drag | A corner handle | Resizes the widget |
 | Hold 2 seconds | Over another widget | The one underneath glides down to make room |
 | Tap **Undo** | Next to Done | Steps back the last move, resize or align |

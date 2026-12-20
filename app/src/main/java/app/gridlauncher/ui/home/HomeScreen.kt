@@ -1,6 +1,26 @@
 package app.gridlauncher.ui.home
 
 import android.content.Intent
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.lazy.grid.LazyGridItemInfo
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.toOffset
+import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.zIndex
+import app.gridlauncher.domain.SortMode
 import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -180,10 +200,12 @@ fun HomeScreen(vm: LauncherViewModel, settings: LauncherSettings, controller: Wi
     val customPages = allPages.mapIndexedNotNull { i, p -> if (p.appsMode == PageApps.CUSTOM) p.uid to "Screen ${i + 1}" else null }
 
     Box(Modifier.fillMaxSize()) {
+        var appDragging by remember { mutableStateOf(false) }
         HorizontalPager(
             state = pagerState,
             key = { index -> if (index == plusIndex) PLUS_KEY else pageAt(index)?.uid ?: MONITOR_KEY },
             modifier = Modifier.fillMaxSize(),
+            userScrollEnabled = !appDragging,
         ) { index ->
             val page = pageAt(index)
             if (index == plusIndex) {
@@ -210,6 +232,7 @@ fun HomeScreen(vm: LauncherViewModel, settings: LauncherSettings, controller: Wi
                     navBottom = navBottom,
                     onClear = { confirmClear = page.uid },
                     showSwitcher = showSwitcher,
+                    onAppDrag = { appDragging = it },
                 )
             }
         }
@@ -435,6 +458,7 @@ private fun PageContent(
     navBottom: Dp,
     onClear: () -> Unit,
     showSwitcher: Boolean,
+    onAppDrag: (Boolean) -> Unit,
 ) {
     val settings = remember(baseSettings, page.look) { baseSettings.forPage(page) }
     val context = LocalContext.current
@@ -508,6 +532,48 @@ private fun PageContent(
 
     val latestSettings by rememberUpdatedState(settings)
     val latestEditing by rememberUpdatedState(editing)
+    val drag = remember(page.uid) { AppDragState() }
+    val canDrag = editing && showApps && !settings.lockLayout
+    val shownApps = drag.arrange(apps)
+    val latestKeys by rememberUpdatedState(apps.map(GridEntry::key))
+    val haptics = LocalHapticFeedback.current
+    val density = LocalDensity.current
+    val edgePx = with(density) { 56.dp.toPx() }
+    val topPadPx = with(density) { topPad.toPx() }
+    val bottomPadPx = with(density) { bottomPad.toPx() }
+    val finishDrag: () -> Unit = {
+        val order = drag.order
+        val original = latestKeys
+        drag.key = null
+        onAppDrag(false)
+        if (order != null && order != original) {
+            if (!custom && baseSettings.sortMode != SortMode.CUSTOM) vm.toast("App order set to Custom")
+            vm.saveOrder(if (custom) page.uid else null, order)
+        } else {
+            drag.order = null
+        }
+    }
+    val latestFinish by rememberUpdatedState(finishDrag)
+    val latestOnAppDrag by rememberUpdatedState(onAppDrag)
+    LaunchedEffect(apps, editing) {
+        if (drag.key == null && drag.order != null && (!editing || apps.map(GridEntry::key) == drag.order)) drag.order = null
+    }
+    LaunchedEffect(drag.key) {
+        if (drag.key == null) return@LaunchedEffect
+        while (drag.key != null) {
+            withFrameNanos { }
+            val viewport = gridState.layoutInfo.viewportSize.height
+            val y = drag.center().y
+            val speed = when {
+                y < topPadPx + edgePx -> -((topPadPx + edgePx - y) / edgePx).coerceIn(0.2f, 1.5f) * 18f
+                y > viewport - bottomPadPx - edgePx -> ((y - (viewport - bottomPadPx - edgePx)) / edgePx).coerceIn(0.2f, 1.5f) * 18f
+                else -> 0f
+            }
+            if (speed != 0f && gridState.scrollBy(speed) != 0f) {
+                if (drag.swapUnderFinger(gridState)) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            }
+        }
+    }
     val threshold = with(LocalDensity.current) { 96.dp.toPx() }
     val gestures = remember(vm) {
         object : NestedScrollConnection {
@@ -603,11 +669,44 @@ private fun PageContent(
             modifier = Modifier
                 .fillMaxSize()
                 .nestedScroll(gestures)
-                .pointerInput(Unit) {
-                    detectTapGestures(
-                        onLongPress = { enterEdit(null) },
-                        onDoubleTap = { vm.performGesture(latestSettings.doubleTap) },
-                    )
+                .pointerInput(page.uid, canDrag) {
+                    if (!canDrag) return@pointerInput
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val keys = latestKeys
+                        val hit = gridState.layoutInfo.visibleItemsInfo.firstOrNull { item ->
+                            item.key in keys && item.bounds().contains(down.position)
+                        } ?: return@awaitEachGesture
+                        val press = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        drag.start(hit.key as String, keys, hit.offset.toOffset(), hit.size.toSize())
+                        latestOnAppDrag(true)
+                        try {
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                val change = event.changes.firstOrNull { it.id == press.id } ?: break
+                                if (!change.pressed) {
+                                    change.consume()
+                                    break
+                                }
+                                drag.offset += change.positionChange()
+                                change.consume()
+                                if (drag.swapUnderFinger(gridState)) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
+                        } finally {
+                            latestFinish()
+                        }
+                    }
+                }
+                .pointerInput(editing) {
+                    if (editing) {
+                        detectTapGestures(onDoubleTap = { vm.performGesture(latestSettings.doubleTap) })
+                    } else {
+                        detectTapGestures(
+                            onLongPress = { enterEdit(null) },
+                            onDoubleTap = { vm.performGesture(latestSettings.doubleTap) },
+                        )
+                    }
                 },
         ) {
             item(key = "widgets", span = { GridItemSpan(maxLineSpan) }, contentType = "widgets") {
@@ -654,6 +753,7 @@ private fun PageContent(
                 if (editing) item(key = "apps-header", span = { GridItemSpan(maxLineSpan) }, contentType = "header") {
                     AppsHeader(
                         count = apps.size,
+                        hint = if (canDrag && apps.size > 1) "Hold an app, then drag it to move" else null,
                         custom = custom,
                         onLongPress = { enterEdit(null) },
                         onEdit = { vm.openAppPicker(page.uid) },
@@ -662,24 +762,43 @@ private fun PageContent(
                 }
             }
             run {
-                val shown = if (showApps) apps else emptyList()
+                val shown = if (showApps) shownApps else emptyList()
                 var start = 0
                 (boards + listOf<app.gridlauncher.data.Board?>(null)).forEachIndexed { i, b ->
                     val end = if (b == null) shown.size else (b.afterRow * columns).coerceIn(start, shown.size)
                     val partCtx = ctx.inSection(boards.getOrNull(i - 1)?.uid ?: "")
                     items(shown.subList(start, end), key = { it.key }, contentType = { if (it is GridEntry.Folder) "folder" else "app" }) { entry ->
-                        when (entry) {
-                            is GridEntry.App -> {
-                                val key = "${page.uid}:${entry.app.key}"
-                                AppGridCell(
-                                    app = entry.app,
-                                    ctx = partCtx,
-                                    menuOpen = openMenu == key,
-                                    onOpenMenu = { onOpenMenu(key) },
-                                    onCloseMenu = { onOpenMenu(null) },
-                                )
+                        val lifted = drag.key == entry.key
+                        val cellModifier = Modifier
+                            .animateItem(fadeInSpec = null, fadeOutSpec = null, placementSpec = if (lifted) null else spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold))
+                            .zIndex(if (lifted) 1f else 0f)
+                            .graphicsLayer {
+                                if (lifted) {
+                                    val now = gridState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == entry.key }
+                                    if (now != null) {
+                                        translationX = drag.origin.x + drag.offset.x - now.offset.x
+                                        translationY = drag.origin.y + drag.offset.y - now.offset.y
+                                    }
+                                    scaleX = 1.1f
+                                    scaleY = 1.1f
+                                    alpha = 0.92f
+                                }
                             }
-                            is GridEntry.Folder -> FolderCell(entry.folder, entry.apps, partCtx) { openFolder = entry.folder.id }
+                        Box(cellModifier) {
+                            when (entry) {
+                                is GridEntry.App -> {
+                                    val key = "${page.uid}:${entry.app.key}"
+                                    AppGridCell(
+                                        app = entry.app,
+                                        ctx = partCtx,
+                                        menuOpen = openMenu == key,
+                                        onOpenMenu = { onOpenMenu(key) },
+                                        onCloseMenu = { onOpenMenu(null) },
+                                        movable = canDrag,
+                                    )
+                                }
+                                is GridEntry.Folder -> FolderCell(entry.folder, entry.apps, partCtx, movable = canDrag) { openFolder = entry.folder.id }
+                            }
                         }
                     }
                     start = end
@@ -757,7 +876,8 @@ private fun BoardButton(label: String, icon: androidx.compose.ui.graphics.vector
 }
 
 @Composable
-private fun AppsHeader(count: Int, custom: Boolean, onLongPress: () -> Unit, onEdit: () -> Unit, onClear: () -> Unit) {
+private fun AppsHeader(count: Int, hint: String?, custom: Boolean, onLongPress: () -> Unit, onEdit: () -> Unit, onClear: () -> Unit) {
+    Column {
     Row(
         Modifier
             .fillMaxWidth()
@@ -775,6 +895,8 @@ private fun AppsHeader(count: Int, custom: Boolean, onLongPress: () -> Unit, onE
         )
         if (custom) HeaderButton("Edit", onEdit)
         if (count > 0) HeaderButton("Clear", onClear)
+    }
+    if (hint != null) Text(hint, fontSize = 12.sp, color = Palette.Subtle, modifier = Modifier.padding(start = 8.dp))
     }
 }
 
@@ -1032,7 +1154,7 @@ private class TutorialStep(val title: String, val body: String)
 private val TUTORIAL = listOf(
     TutorialStep("Your apps, one tap away", "Every app is on your home screen. The buttons under an app are its quick actions: Selfie under Camera, Compose under Mail."),
     TutorialStep("Long-press for more", "Hold an app for all its shortcuts, favorites, folders and more. Hold empty space to edit the screen."),
-    TutorialStep("Make it yours", "In edit mode, add widgets and text labels, drag them anywhere, and hold one over another for 2 seconds to make room."),
+    TutorialStep("Make it yours", "In edit mode, add widgets and text labels and drag them anywhere. Hold an app, then drag it to a new spot."),
     TutorialStep("Many screens", "Swipe between screens, or tap the icons in the bar at the bottom. Swipe past the last screen to add one."),
 )
 
@@ -1081,6 +1203,46 @@ private fun TutorialOverlay(onDone: () -> Unit) {
         }
     }
 }
+
+private class AppDragState {
+    var key by mutableStateOf<String?>(null)
+    var order by mutableStateOf<List<String>?>(null)
+    var origin by mutableStateOf(Offset.Zero)
+    var offset by mutableStateOf(Offset.Zero)
+    private var size = Size.Zero
+
+    fun start(key: String, keys: List<String>, origin: Offset, size: Size) {
+        this.order = order?.takeIf { it.toSet() == keys.toSet() } ?: keys
+        this.origin = origin
+        this.size = size
+        this.offset = Offset.Zero
+        this.key = key
+    }
+
+    fun arrange(entries: List<GridEntry>): List<GridEntry> {
+        val current = order ?: return entries
+        val byKey = entries.associateBy(GridEntry::key)
+        return current.mapNotNull(byKey::get) + entries.filter { it.key !in current }
+    }
+
+    fun center(): Offset = origin + offset + Offset(size.width / 2f, size.height / 2f)
+
+    fun swapUnderFinger(state: LazyGridState): Boolean {
+        val dragged = key ?: return false
+        val current = order ?: return false
+        val point = center()
+        val target = state.layoutInfo.visibleItemsInfo.firstOrNull { item ->
+            item.key != dragged && item.key in current && item.bounds().contains(point)
+        } ?: return false
+        val from = current.indexOf(dragged)
+        val to = current.indexOf(target.key)
+        if (from < 0 || to < 0) return false
+        order = current.toMutableList().apply { add(to, removeAt(from)) }
+        return true
+    }
+}
+
+private fun LazyGridItemInfo.bounds() = Rect(offset.toOffset(), size.toSize())
 
 sealed interface GridEntry {
     val key: String
