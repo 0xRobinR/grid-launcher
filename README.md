@@ -70,6 +70,8 @@ Everything else follows the same rule: **fewer things on screen, each one doing 
   Shopping, Travel and more) or by publisher (Google, Microsoft…).
 - **Screens that show themselves:** tie a screen to set hours or a Wi-Fi network. Work shows 9 to 5,
   Home shows at home, and each is hidden the rest of the time.
+- **Calm and tidy:** home ends where your apps end, with no headers or hints. Long-press or
+  double-tap any empty space, and Back takes you to your first screen.
 - **A switcher you design:** every screen gets a name and one of 40 icons. Choose how the bar looks:
   Pill, Icons, Labels, Dots, Snake, Line, or Off.
 
@@ -223,6 +225,12 @@ hot or storage runs low. It only runs while you're looking at it.
     <td align="center"><img src="docs/designs/08-font-chooser.png" alt="Font chooser with Google Fonts families"><br><b>Font chooser</b><br><sub>Any Google Fonts family</sub></td>
     <td align="center"><img src="docs/designs/21-folders-dots.png" alt="A Work screen with a recents row, folders, notification counts and a locked app"><br><b>Folders and dots</b><br><sub>Recents, counts, app lock</sub></td>
     <td align="center"><img src="docs/designs/40-tutorials-live-code.png" alt="The Tutorials page with the live code lesson drawn as two phones"><br><b>Tutorials</b><br><sub>Every feature, animated</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/designs/41-tight-bottom-back.png" alt="Before and after: a home with three apps that no longer has empty space to scroll, and Back going from screen 3 to the first screen"><br><b>Tidy home, Back</b><br><sub>No empty scroll; Back to the start</sub></td>
+    <td align="center"></td>
+    <td align="center"></td>
+    <td align="center"></td>
   </tr>
 </table>
 
