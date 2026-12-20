@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Drag apps into place</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&amp;family=Geist+Mono:wght@400;500&amp;family=JetBrains+Mono:wght@400;500&amp;family=Space+Grotesk:wght@500;700&amp;family=Lora:wght@400&amp;family=Inter:wght@400&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#9DB8FF}a:hover{color:#C3D3FF}
+</style>
+</helmet>
+<div style="width: 412px; height: 915px; box-sizing: border-box; overflow: hidden; position: relative; background: #0F1012; color: #ECEDEF; font-family: 'Geist', system-ui, sans-serif;">
+<header style="padding: 44px 20px 4px">
+  <div style="font-size: 12px; letter-spacing: 0.08em; color: #9CA1A9">EDIT MODE</div>
+  <h1 style="margin: 6px 0 4px; font-size: 26px; font-weight: 600; letter-spacing: -0.02em">Drag apps into place</h1>
+  <div style="font-size: 13px; line-height: 1.45; color: #9CA1A9">Long-press the screen to edit it. Then hold an app for a moment and drag it anywhere in the grid.</div>
+</header>
+<div style="margin: 16px 12px 0; padding: 0 8px; display:flex; align-items:center">
+  <span style="font-size:12px;letter-spacing:0.08em;color:#9CA1A9">APPS</span>
+  <span style="margin-left:8px;font-size:12px;font-family:'Geist Mono',monospace;color:#6B7079;flex:1">9</span>
+  <span style="font-size:13px;font-weight:500;color:#9DB8FF;padding:0 12px">Clear</span>
+</div>
+<div style="margin: 2px 20px 0; font-size: 12px; color: #6B7079">Hold an app, then drag it to move</div>
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:22px 8px;padding:20px 12px 0"><div style="position:relative"><span style="position:absolute;top:-4px;left:6px;font-size:12px;color:#9DB8FF">←</span><div style="display:flex;flex-direction:column;align-items:center;gap:8px;"><span style="width:58px;height:58px;border-radius:19px;background:#1F2226;display:flex;align-items:center;justify-content:center;"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"></path></svg></span><span style="font-size:12px;font-weight:500;color:#ECEDEF">Phone</span></div></div><div style="position:relative"><span style="position:absolute;top:-4px;left:6px;font-size:12px;color:#9DB8FF">←</span><div style="display:flex;flex-direction:column;align-items:center;gap:8px;"><span style="width:58px;height:58px;border-radius:19px;background:#1F2226;display:flex;align-items:center;justify-content:center;"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H8l-4 4z"></path></svg></span><span style="font-size:12px;font-weight:500;color:#ECEDEF">Messages</span></div></div><div style="position:relative"><span style="position:absolute;top:-4px;left:6px;font-size:12px;color:#9DB8FF">←</span><div style="display:flex;flex-direction:column;align-items:center;gap:8px;"><span style="width:58px;height:58px;border-radius:19px;background:#1F2226;display:flex;align-items:center;justify-content:center;"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18v12H3z M3 7l9 6 9-6"></path></svg></span><span style="font-size:12px;font-weight:500;color:#ECEDEF">Mail</span></div></div><div style="position:relative"><span style="position:absolute;top:-4px;left:6px;font-size:12px;color:#9DB8FF">↗</span><div style="display:flex;flex-direction:column;align-items:center;gap:8px;"><span style="width:58px;height:58px;border-radius:19px;background:#1F2226;display:flex;align-items:center;justify-content:center;"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4l-5 2v14l5-2 6 2 5-2V4l-5 2z M9 4v14 M15 6v14"></path></svg></span><span style="font-size:12px;font-weight:500;color:#ECEDEF">Maps</span></div></div><div style="position:relative"><span style="position:absolute;top:-4px;left:6px;font-size:12px;color:#9DB8FF">←</span><div style="display:flex;flex-direction:column;align-items:center;gap:8px;"><span style="width:58px;height:58px;border-radius:19px;background:#1F2226;display:flex;align-items:center;justify-content:center;"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l11-2v12 M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0z M20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"></path></svg></span><span style="font-size:12px;font-weight:500;color:#ECEDEF">Music</span></div></div><div style="display:flex;flex-direction:column;align-items:center;gap:8px"><span style="width:58px;height:58px;border-radius:19px;border:1.5px dashed #9DB8FF;box-sizing:border-box"></span><span style="font-size:12px;color:transparent">.</span></div><div style="position:relative"><div style="display:flex;flex-direction:column;align-items:center;gap:8px;"><span style="width:58px;height:58px;border-radius:19px;background:#1F2226;display:flex;align-items:center;justify-content:center;"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z M4 16l5-5 4 4 3-3 4 4"></path></svg></span><span style="font-size:12px;font-weight:500;color:#ECEDEF">Photos</span></div></div><div style="position:relative"><div style="display:flex;flex-direction:column;align-items:center;gap:8px;"><span style="width:58px;height:58px;border-radius:19px;background:#1F2226;display:flex;align-items:center;justify-content:center;"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 7v5l3 2"></path></svg></span><span style="font-size:12px;font-weight:500;color:#ECEDEF">Clock</span></div></div><div style="position:relative"><div style="display:flex;flex-direction:column;align-items:center;gap:8px;"><span style="width:58px;height:58px;border-radius:19px;background:#1F2226;display:flex;align-items:center;justify-content:center;"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z M9 11h7 M9 15h7"></path></svg></span><span style="font-size:12px;font-weight:500;color:#ECEDEF">Notes</span></div></div></div>
+<div style="position:absolute;left:132px;top:300px;transform:scale(1.1);opacity:0.95;z-index:2"><div style="display:flex;flex-direction:column;align-items:center;gap:8px;"><span style="width:58px;height:58px;border-radius:19px;background:#1F2226;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 28px rgba(0,0,0,0.55),0 0 0 2px #9DB8FF;background:#2A2E33"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ECEDEF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"></path></svg></span><span style="font-size:12px;font-weight:500;color:#ECEDEF">Camera</span></div><span style="position:absolute;left:30px;top:30px;width:22px;height:22px;border-radius:11px;background:rgba(255,255,255,0.85);border:2px solid #9DB8FF;box-sizing:border-box"></span></div>
+<div style="position:absolute;left:20px;right:20px;top:560px">
+  <div style="display:flex;gap:8px">
+    <div style="flex:1;padding:12px;border-radius:14px;background:#17191C;border:1px solid #2A2E33"><div style="width:22px;height:22px;border-radius:11px;background:#9DB8FF;color:#0F1012;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">1</div><div style="margin-top:8px;font-size:13px;font-weight:600">Hold</div><div style="margin-top:3px;font-size:11px;line-height:1.4;color:#9CA1A9">Press an app until it lifts, with a little buzz.</div></div>
+    <div style="flex:1;padding:12px;border-radius:14px;background:#17191C;border:1px solid #2A2E33"><div style="width:22px;height:22px;border-radius:11px;background:#9DB8FF;color:#0F1012;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">2</div><div style="margin-top:8px;font-size:13px;font-weight:600">Drag</div><div style="margin-top:3px;font-size:11px;line-height:1.4;color:#9CA1A9">The others slide aside. Near the top or bottom, the grid scrolls.</div></div>
+    <div style="flex:1;padding:12px;border-radius:14px;background:#17191C;border:1px solid #2A2E33"><div style="width:22px;height:22px;border-radius:11px;background:#9DB8FF;color:#0F1012;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">3</div><div style="margin-top:8px;font-size:13px;font-weight:600">Drop</div><div style="margin-top:3px;font-size:11px;line-height:1.4;color:#9CA1A9">Let go. The new order is saved right away.</div></div>
+  </div>
+  <div style="margin-top:14px;padding:12px 14px;border-radius:14px;border:1px solid #2A2E33;font-size:12px;line-height:1.5;color:#C9CDD3">
+    <b style="color:#ECEDEF">Where it's saved:</b> a screen with its own apps keeps its own order. On the all-apps screen, sorting switches to <b style="color:#ECEDEF">Custom</b>. Folders move the same way, and <b style="color:#ECEDEF">Lock layout</b> keeps everything put.
+  </div>
+</div>
+<div style="position:absolute;left:12px;right:12px;bottom:28px;display:flex;gap:8px;justify-content:center">
+  <span style="padding:10px 16px;border-radius:20px;background:#1B1E22;border:1px solid #2A2E33;font-size:13px">Add widget</span>
+  <span style="padding:10px 16px;border-radius:20px;background:#1B1E22;border:1px solid #2A2E33;font-size:13px">Screen</span>
+  <span style="padding:10px 16px;border-radius:20px;background:#9DB8FF;color:#0F1012;font-weight:600;font-size:13px">Done</span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":412,"height":915}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

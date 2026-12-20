@@ -230,7 +230,7 @@ hot or storage runs low. It only runs while you're looking at it.
   </tr>
   <tr>
     <td align="center"><img src="docs/designs/41-tight-bottom-back.png" alt="Before and after: a home with three apps that no longer has empty space to scroll, and Back going from screen 3 to the first screen"><br><b>Tidy home, Back</b><br><sub>No empty scroll; Back to the start</sub></td>
-    <td align="center"></td>
+    <td align="center"><img src="docs/designs/42-drag-apps.png" alt="Edit mode with Camera lifted and dragged into a new spot while the other apps slide aside"><br><b>Drag apps</b><br><sub>Hold, drag, drop</sub></td>
     <td align="center"></td>
     <td align="center"></td>
   </tr>
