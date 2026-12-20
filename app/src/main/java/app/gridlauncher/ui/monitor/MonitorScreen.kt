@@ -93,10 +93,6 @@ private const val DAY_MS = 24 * 60 * 60 * 1000L
 private val Good = Color(0xFF8FD6A8)
 private val Warn = Color(0xFFF2C46D)
 
-/**
- * The phone monitor: a live, read-only dashboard of the phone. It samples once a second, and only
- * while it is the screen in view.
- */
 @Composable
 fun MonitorScreen(vm: LauncherViewModel, active: Boolean) {
     val context = LocalContext.current
@@ -117,8 +113,6 @@ fun MonitorScreen(vm: LauncherViewModel, active: Boolean) {
     var lastLogged by remember { mutableStateOf<BatterySample?>(null) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
 
-    // Sample only while this screen is in view and the launcher is in front; coming back to it
-    // (for example after granting usage access) starts fresh readings straight away.
     LaunchedEffect(active, lifecycle) {
         if (!active) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -213,8 +207,6 @@ fun MonitorScreen(vm: LauncherViewModel, active: Boolean) {
         }
     }
 }
-
-// ---- Panels ---------------------------------------------------------------------------------
 
 @Composable
 private fun Header(s: Snapshot?, mono: FontFamily) {
@@ -426,7 +418,6 @@ private fun BatteryDayPanel(samples: List<BatterySample>, mono: FontFamily) {
             listOf(0.25f, 0.5f, 0.75f).forEach { f -> drawLine(grid, Offset(0f, size.height * f), Offset(size.width, size.height * f), 1f) }
             fun x(t: Long) = ((t - (now - DAY_MS)).toFloat() / DAY_MS).coerceIn(0f, 1f) * size.width
             fun y(p: Int) = size.height - p / 100f * (size.height - 8.dp.toPx()) - 4.dp.toPx()
-            // Each stretch is drawn in green while charging and in the accent color otherwise.
             samples.zipWithNext().forEach { (a, b) ->
                 drawLine(
                     color = if (a.charging) Color(0xFF8FD6A8) else Palette.Accent,
@@ -480,8 +471,6 @@ private fun DataPanel(data: DataUsage?, mono: FontFamily) {
         if (data.topApps.isEmpty()) Text("No data used yet today.", fontSize = 13.sp, color = Palette.Muted)
     }
 }
-
-// ---- Building blocks ------------------------------------------------------------------------
 
 @Composable
 private fun Panel(
@@ -556,7 +545,6 @@ private fun Ring(fraction: Float, color: Color, modifier: Modifier, content: @Co
             val stroke = 8.dp.toPx()
             val inset = stroke / 2
             val arcSize = Size(size.width - stroke, size.height - stroke)
-            // A 270° gauge open at the bottom, with tick marks every 10%.
             drawArc(Palette.Line, 135f, 270f, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
             drawArc(color, 135f, 270f * fraction.coerceIn(0f, 1f), false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
         }
@@ -564,7 +552,6 @@ private fun Ring(fraction: Float, color: Color, modifier: Modifier, content: @Co
     }
 }
 
-/** Line charts that share one scale, drawn over a faint grid. */
 @Composable
 private fun Sparkline(series: List<Pair<List<Float>, Color>>, modifier: Modifier) {
     Canvas(modifier.clip(RoundedCornerShape(10.dp)).background(Palette.Ground.copy(alpha = 0.6f))) {
@@ -597,7 +584,6 @@ private fun Sparkline(series: List<Pair<List<Float>, Color>>, modifier: Modifier
     }
 }
 
-/** A faint engineering grid behind the whole monitor. */
 private fun Modifier.techGrid(): Modifier = drawBehind {
     val step = 24.dp.toPx()
     val color = Palette.Line.copy(alpha = 0.35f)
@@ -612,8 +598,6 @@ private fun Modifier.techGrid(): Modifier = drawBehind {
         y += step
     }
 }
-
-// ---- Formatting -----------------------------------------------------------------------------
 
 private fun abs0(v: Float) = if (v < 0) -v else v
 

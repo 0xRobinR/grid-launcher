@@ -51,11 +51,6 @@ import app.gridlauncher.ui.theme.Palette
 
 class NavItem(val icon: ImageVector, val label: String)
 
-/**
- * The floating bar that switches screens, in the chosen [style]. [progress] is the pager position
- * (page plus swipe fraction), read only while drawing so sliding indicators follow the finger.
- * [compact] draws a smaller copy for the style preview in Settings.
- */
 @Composable
 fun ScreenNavBar(
     items: List<NavItem>,
@@ -80,7 +75,6 @@ fun ScreenNavBar(
     }
 }
 
-/** Pill, icons-only and label tabs. */
 @Composable
 private fun TabBar(items: List<NavItem>, current: Int, onSelect: (Int) -> Unit, modifier: Modifier, style: NavStyle, compact: Boolean) {
     val tab = if (compact) 30.dp else 44.dp
@@ -134,7 +128,6 @@ private fun TabBar(items: List<NavItem>, current: Int, onSelect: (Int) -> Unit, 
     }
 }
 
-/** Small dots; the one in view stretches into a wide accent capsule. */
 @Composable
 private fun DotBar(items: List<NavItem>, current: Int, onSelect: (Int) -> Unit, modifier: Modifier, compact: Boolean) {
     val dot = if (compact) 6.dp else 8.dp
@@ -158,10 +151,6 @@ private fun DotBar(items: List<NavItem>, current: Int, onSelect: (Int) -> Unit, 
     }
 }
 
-/**
- * Dots with an accent body that stretches from one dot to the next as you swipe: the front races
- * ahead in the first half of the swipe, the back catches up in the second.
- */
 @Composable
 private fun SnakeBar(items: List<NavItem>, onSelect: (Int) -> Unit, modifier: Modifier, progress: () -> Float, compact: Boolean) {
     val dot = if (compact) 7.dp else 9.dp
@@ -172,7 +161,7 @@ private fun SnakeBar(items: List<NavItem>, onSelect: (Int) -> Unit, modifier: Mo
             .drawBehind {
                 val slotPx = slot.toPx()
                 val d = dot.toPx()
-                val left = 0f // drawn inside the padding
+                val left = 0f
                 val p = progress()
                 val i = p.toInt().coerceAtMost(items.size - 1)
                 val f = p - i
@@ -204,7 +193,6 @@ private fun SnakeBar(items: List<NavItem>, onSelect: (Int) -> Unit, modifier: Mo
     }
 }
 
-/** A row of thin segments with an accent marker that slides along under your swipe. */
 @Composable
 private fun LineBar(items: List<NavItem>, onSelect: (Int) -> Unit, modifier: Modifier, progress: () -> Float, compact: Boolean) {
     val seg = if (compact) 20.dp else 30.dp
@@ -214,7 +202,7 @@ private fun LineBar(items: List<NavItem>, onSelect: (Int) -> Unit, modifier: Mod
         modifier
             .padding(horizontal = if (compact) 9.dp else 14.dp)
             .drawBehind {
-                val left = 0f // drawn inside the padding
+                val left = 0f
                 val step = (seg + gap).toPx()
                 val t = thick.toPx()
                 drawRoundRect(
@@ -242,10 +230,8 @@ private fun LineBar(items: List<NavItem>, onSelect: (Int) -> Unit, modifier: Mod
     }
 }
 
-/** The page past the last screen: one big button that adds a new screen. */
 @Composable
 fun AddScreenPage(count: Int, max: Int, onAdd: () -> Unit) {
-    // One screen per tap: ignore further taps until the new screen exists.
     var adding by remember(count) { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {

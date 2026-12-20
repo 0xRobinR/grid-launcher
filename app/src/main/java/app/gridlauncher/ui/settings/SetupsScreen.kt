@@ -55,10 +55,6 @@ import app.gridlauncher.ui.theme.LauncherIcons
 import app.gridlauncher.ui.theme.Palette
 import kotlinx.coroutines.launch
 
-/**
- * Setups saved on this phone: whole launchers and single screens, each under a name. Apply one
- * to switch to it (or add its screens), rename, share as a code, or delete.
- */
 @Composable
 fun SetupsScreen(vm: LauncherViewModel) {
     val context = LocalContext.current
@@ -226,7 +222,6 @@ private fun CardAction(label: String, icon: ImageVector, onClick: () -> Unit, da
     }
 }
 
-/** Asks for a name, with [initial] filled in. */
 @Composable
 fun NameDialog(title: String, label: String, initial: String, confirm: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
     var name by remember { mutableStateOf(initial) }

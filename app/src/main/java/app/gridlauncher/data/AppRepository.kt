@@ -29,10 +29,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 
-/**
- * Lists launchable apps for every profile on the device (personal and work), keeps the list
- * current through [LauncherApps.Callback], and reads and starts app shortcuts.
- */
 class AppRepository(
     private val context: Context,
     private val scope: CoroutineScope,
@@ -44,7 +40,6 @@ class AppRepository(
     private val _apps = MutableStateFlow<List<AppEntry>>(emptyList())
     val apps: StateFlow<List<AppEntry>> = _apps.asStateFlow()
 
-    /** Bumped whenever icons or shortcuts may have changed, so the UI reloads them. */
     private val _version = MutableStateFlow(0)
     val version: StateFlow<Int> = _version.asStateFlow()
 
@@ -70,7 +65,6 @@ class AppRepository(
 
     private val profileReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            // A work profile was added, removed, paused, resumed or unlocked.
             invalidateAllShortcuts()
             refresh()
         }
@@ -140,9 +134,6 @@ class AppRepository(
         return result.distinctBy { it.key }
     }
 
-    // ---- Shortcuts -------------------------------------------------------------------------
-
-    /** True only while this app is the default home app; Android limits shortcuts to it. */
     fun hasShortcutPermission(): Boolean =
         runCatching { launcherApps.hasShortcutHostPermission() }.getOrDefault(false)
 
@@ -152,7 +143,6 @@ class AppRepository(
         shortcutCache[app.key]?.let { return it }
         return withContext(Dispatchers.IO) {
             if (!hasShortcutPermission()) return@withContext emptyList()
-            // A locked or paused work profile has no shortcuts right now; ask again once it's back.
             if (!isProfileReady(app.user)) return@withContext emptyList()
             val list = queryShortcuts(app)
             shortcutCache[app.key] = list
@@ -190,7 +180,6 @@ class AppRepository(
         _version.update { it + 1 }
     }
 
-    /** Asks every app icon and shortcut on screen to reload, after an icon pack change. */
     fun reloadContent() {
         _version.update { it + 1 }
     }
@@ -199,8 +188,6 @@ class AppRepository(
         shortcutCache.clear()
         _version.update { it + 1 }
     }
-
-    // ---- Actions ---------------------------------------------------------------------------
 
     fun launchApp(app: AppEntry, sourceBounds: Rect?, options: Bundle?): Boolean = try {
         launcherApps.startMainActivity(app.component, app.user, sourceBounds, options)

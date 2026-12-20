@@ -13,7 +13,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** How many notifications each app has showing, for the dots on app icons. */
 object NotificationCounts {
     private val _counts = MutableStateFlow<Map<String, Int>>(emptyMap())
     val counts: StateFlow<Map<String, Int>> = _counts.asStateFlow()
@@ -25,7 +24,6 @@ object NotificationCounts {
     }
 
     private val _arrivals = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 4)
-    /** One event each time a new (not ongoing) notification arrives, for the edge flash. */
     val arrivals: kotlinx.coroutines.flow.SharedFlow<Unit> = _arrivals
 
     internal fun arrived() {
@@ -51,10 +49,6 @@ object NotificationCounts {
     }
 }
 
-/**
- * Counts notifications per app. It only reads which app each notification belongs to; titles and
- * text are never looked at or stored.
- */
 class DotsService : NotificationListenerService() {
     override fun onListenerConnected() = refresh()
 
@@ -62,7 +56,6 @@ class DotsService : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         refresh()
-        // A fresh notification from another app, not an update to something ongoing like music.
         if (sbn != null && !sbn.isOngoing && sbn.packageName != packageName &&
             sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0 &&
             sbn.notification.flags and Notification.FLAG_ONLY_ALERT_ONCE == 0

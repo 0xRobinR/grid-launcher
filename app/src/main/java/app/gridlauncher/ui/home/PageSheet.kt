@@ -67,7 +67,6 @@ import app.gridlauncher.ui.components.SegmentedRow
 import app.gridlauncher.ui.theme.LauncherIcons
 import app.gridlauncher.ui.theme.Palette
 
-/** Edit-mode options for the screen in view: its apps, its position, adding and deleting screens. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PageSheet(
@@ -82,14 +81,10 @@ fun PageSheet(
     onChooseApps: () -> Unit,
     onMove: (Int) -> Unit,
     onRule: (ScreenRule) -> Unit,
-    /** The launcher's grid look, which a screen without its own follows. */
     launcherLook: app.gridlauncher.data.PageLook,
     onLook: (app.gridlauncher.data.PageLook?) -> Unit,
-    /** Adds a widget area between rows of this screen's apps. */
     onAddBoard: () -> Unit,
-    /** Shares this screen as a code. */
     onShare: () -> Unit,
-    /** Saves this screen, under a name, in Saved setups. */
     onSave: (String) -> Unit,
     onDuplicate: () -> Unit,
     onAdd: () -> Unit,
@@ -174,7 +169,6 @@ fun PageSheet(
     }
 }
 
-/** The screen's name and navbar icon, picked from the icon library. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ScreenLook(page: LauncherPage, index: Int, onName: (String) -> Unit, onIcon: (String) -> Unit) {
@@ -183,8 +177,6 @@ private fun ScreenLook(page: LauncherPage, index: Int, onName: (String) -> Unit,
     val icon = IconLibrary.keyFor(page.icon, index)
     val focus = LocalFocusManager.current
     val latestOnName by rememberUpdatedState(onName)
-    // Save a typed name when the sheet closes, too. This saves the name only, never the icon, and
-    // holds on to this screen's own text even if the sheet switches to another screen.
     DisposableEffect(page.uid) {
         val state = nameState
         val original = page.name
@@ -241,10 +233,6 @@ private fun ScreenLook(page: LauncherPage, index: Int, onName: (String) -> Unit,
     }
 }
 
-/**
- * This screen's own app grid: quick actions, notification dots, labels, themed icons and grid
- * size. Off, the screen follows the launcher's settings; turning it on starts from them.
- */
 @Composable
 private fun GridLook(
     look: app.gridlauncher.data.PageLook?,
@@ -290,7 +278,6 @@ private fun GridLook(
     }
 }
 
-/** "Show automatically": this screen comes up by itself at set hours or on a Wi-Fi network. */
 @Composable
 private fun AutoShow(rule: ScreenRule, onRule: (ScreenRule) -> Unit) {
     val context = LocalContext.current
@@ -312,7 +299,6 @@ private fun AutoShow(rule: ScreenRule, onRule: (ScreenRule) -> Unit) {
             onRule(rule.copy(wifiEnabled = true, wifiName = name))
         }
     }
-    // Android 12+ only shows the location prompt when precise and approximate are asked together.
     val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         when {
             result[Manifest.permission.ACCESS_FINE_LOCATION] == true -> useCurrentNetwork()

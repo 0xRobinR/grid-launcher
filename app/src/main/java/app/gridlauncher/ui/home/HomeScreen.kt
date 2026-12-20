@@ -102,13 +102,8 @@ import app.gridlauncher.widgets.WidgetController
 private const val MONITOR_KEY = "monitor"
 private const val PLUS_KEY = "add-screen"
 
-/** Room left under the widget area, in edit mode, for the "Add apps" card of an empty screen. */
 private const val EMPTY_CARD_SPACE_DP = 200f
 
-/**
- * The home screens, swiped left and right. With the phone monitor on, it sits to the left of the
- * first screen. Each screen has its own free-form widgets and its own apps.
- */
 @Composable
 fun HomeScreen(vm: LauncherViewModel, settings: LauncherSettings, controller: WidgetController) {
     val context = LocalContext.current
@@ -121,12 +116,10 @@ fun HomeScreen(vm: LauncherViewModel, settings: LauncherSettings, controller: Wi
     val scope = rememberCoroutineScope()
     val allPages = settings.pages
     val ruleContext by vm.ruleContext.collectAsStateWithLifecycle()
-    // Screens with a time or Wi-Fi rule are hidden outside it, except while you manage screens.
     val managing = editing || pageSheetOpen
     val pages = remember(allPages, ruleContext, managing) {
         if (managing) allPages else PageOps.visible(allPages, ruleContext.minuteOfDay, ruleContext.wifi)
     }
-    // Check the rules again at each new minute, and the Wi-Fi network with them.
     LaunchedEffect(vm) {
         while (true) {
             val now = System.currentTimeMillis()
@@ -135,10 +128,8 @@ fun HomeScreen(vm: LauncherViewModel, settings: LauncherSettings, controller: Wi
         }
     }
     val offset = if (settings.monitorEnabled) 1 else 0
-    // Past the last screen sits a page that adds a new one, until the limit is reached.
     val plusIndex = if (allPages.size < PageOps.MAX_PAGES) pages.size + offset else -1
     val pageCount = pages.size + offset + if (plusIndex >= 0) 1 else 0
-    // Come back to the screen that was in view before Settings or a picker opened.
     val pagerState = rememberPagerState(
         initialPage = pages.indexOfFirst { it.uid == vm.currentPage.value }.let { if (it >= 0) it + offset else offset },
     ) { pageCount }
@@ -165,7 +156,6 @@ fun HomeScreen(vm: LauncherViewModel, settings: LauncherSettings, controller: Wi
             }
         }
     }
-    // A screen that was just added or moved may not be in the list until the next save lands.
     LaunchedEffect(pendingShow, pages) {
         val uid = pendingShow ?: return@LaunchedEffect
         val index = pages.indexOfFirst { it.uid == uid }
@@ -174,14 +164,11 @@ fun HomeScreen(vm: LauncherViewModel, settings: LauncherSettings, controller: Wi
             pendingShow = null
         }
     }
-    // When screens show or hide, stay on the screen that was in view.
     LaunchedEffect(pages.map { it.uid }) {
         val index = pages.indexOfFirst { it.uid == vm.currentPage.value }
         if (index >= 0 && index + offset != pagerState.currentPage) pagerState.scrollToPage(index + offset)
     }
     LaunchedEffect(pagerState.settledPage, pages, offset) {
-        // The add-screen page isn't a screen: keep the last real screen as the current one, and
-        // leave edit mode, which has nothing to edit there.
         if (pagerState.settledPage == plusIndex) vm.exitEdit() else vm.onPageShown(pageAt(pagerState.settledPage)?.uid)
     }
 
@@ -227,14 +214,12 @@ fun HomeScreen(vm: LauncherViewModel, settings: LauncherSettings, controller: Wi
             }
         }
 
-        // Charging, battery, music and notification effects: part of home only, and they take no touches.
         EdgeEffectsOverlay(settings, Modifier.fillMaxSize())
 
         if (showSwitcher) {
             val items = buildList {
                 if (offset == 1) add(NavItem(LauncherIcons.Pulse, "Monitor"))
                 pages.forEach { p ->
-                    // Name and icon follow the screen's place among all screens, as in edit mode.
                     val i = allPages.indexOfFirst { it.uid == p.uid }
                     add(NavItem(IconLibrary.vector(IconLibrary.keyFor(p.icon, i)), p.name.ifBlank { "Screen ${i + 1}" }))
                 }
@@ -243,7 +228,6 @@ fun HomeScreen(vm: LauncherViewModel, settings: LauncherSettings, controller: Wi
                 items = items,
                 current = pagerState.currentPage,
                 style = settings.navStyle,
-                // Read while drawing, so the indicator follows the swipe without recomposing.
                 progress = { (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, (items.size - 1).toFloat()) },
                 onSelect = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
                 modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 10.dp),
@@ -328,7 +312,6 @@ fun HomeScreen(vm: LauncherViewModel, settings: LauncherSettings, controller: Wi
         )
     }
 
-    // The system photo picker: needs no storage permission, and shows only what the user picks.
     val photoRequest by vm.photoRequest.collectAsStateWithLifecycle()
     var photoTarget by rememberSaveable { mutableStateOf<String?>(null) }
     val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -451,10 +434,8 @@ private fun PageContent(
     statusTop: Dp,
     navBottom: Dp,
     onClear: () -> Unit,
-    /** Whether the screen switcher sits at the bottom, so the last apps stay clear of it. */
     showSwitcher: Boolean,
 ) {
-    // The launcher's settings, with this screen's own grid look (if it has one) on top.
     val settings = remember(baseSettings, page.look) { baseSettings.forPage(page) }
     val context = LocalContext.current
     val gridApps by vm.gridApps.collectAsStateWithLifecycle()
@@ -466,7 +447,6 @@ private fun PageContent(
     val recents by vm.recentApps.collectAsStateWithLifecycle()
     val dots by vm.notificationCounts.collectAsStateWithLifecycle()
     var openFolder by rememberSaveable(page.uid) { mutableStateOf<String?>(null) }
-    // What the grid shows: apps, and on a custom screen, folders in their place in the set.
     val apps: List<GridEntry> = when (page.appsMode) {
         PageApps.ALL -> remember(gridApps) { gridApps.map(GridEntry::App) }
         PageApps.CUSTOM -> remember(page.apps, page.folders, allApps) {
@@ -485,8 +465,6 @@ private fun PageContent(
         PageApps.NONE -> emptyList()
     }
     val custom = page.appsMode == PageApps.CUSTOM
-    // A custom screen with no apps chosen is a widgets-only screen. While editing, it still offers
-    // "Add apps" so the user can bring apps back.
     val emptyCustom = custom && apps.isEmpty()
     val showApps = page.appsMode == PageApps.ALL || (custom && apps.isNotEmpty())
     val ctx = CellContext(
@@ -494,7 +472,6 @@ private fun PageContent(
         customPageUid = if (custom) page.uid else null,
         customPages = customPages,
         dots = dots,
-        // Only folders that still have their place in the set.
         folders = if (custom) page.folders.filter { it.marker in page.apps } else emptyList(),
         screenUid = page.uid,
     )
@@ -505,7 +482,6 @@ private fun PageContent(
             onAlign = { uid, mode -> vm.alignWidget(uid, mode) },
             onEdit = vm::editText,
             onFront = { uid -> vm.bringToFront(uid) },
-            // The system widget id is freed only after Undo has passed.
             onRemove = { w -> vm.removeWidget(w.uid) },
             onTimer = { uid, minutes -> vm.setTimer(uid, minutes) },
             onTimerExtend = { uid -> vm.extendTimer(uid) },
@@ -524,14 +500,12 @@ private fun PageContent(
         )
     }
     val topPad = statusTop + if (editing) 84.dp else 32.dp
-    // Leave room for the edit bar, or for the screen navbar.
     val bottomPad = navBottom + when {
         editing -> 120.dp
         showSwitcher -> 76.dp
         else -> 16.dp
     }
 
-    // Swipe down past the top (or up past the bottom) runs the chosen gesture, once per swipe.
     val latestSettings by rememberUpdatedState(settings)
     val latestEditing by rememberUpdatedState(editing)
     val threshold = with(LocalDensity.current) { 96.dp.toPx() }
@@ -573,7 +547,6 @@ private fun PageContent(
         )
     }
 
-    // One widget area: the top one ("") or one between rows of apps.
     val board: @Composable (String, Float, Float) -> Unit = { boardUid, minHeight, minEditHeight ->
         WidgetArea(
             widgets = page.widgets.filter { it.board == boardUid },
@@ -598,7 +571,6 @@ private fun PageContent(
                         onCloseMenu = { onOpenMenu(null) },
                     )
                 } else if (editing) {
-                    // Its app was uninstalled: visible only while editing, to remove it.
                     Text("App removed", fontSize = 12.sp, color = Palette.Muted, modifier = Modifier.padding(top = 24.dp))
                 }
             },
@@ -611,19 +583,16 @@ private fun PageContent(
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        // A widgets-only screen gives the whole screen to its widgets.
         val pageHeight = (maxHeight - topPad - bottomPad).value
         val fullHeight = when {
             showApps -> 0f
             emptyCustom && editing -> (pageHeight - EMPTY_CARD_SPACE_DP).coerceAtLeast(0f)
             else -> pageHeight
         }
-        // The grid size's columns on a phone in portrait; proportionally more on wider screens.
         val columns = settings.gridSize.columns.let { cols ->
             if (maxWidth < 600.dp) cols else (maxWidth.value / (400f / cols)).toInt().coerceIn(cols + 1, 10)
         }
         val rows = if (showApps) (apps.size + columns - 1) / columns else 0
-        // Widget areas between apps, top to bottom; each splits the apps after its row.
         val boards = page.boards.sortedBy { it.afterRow }
         LazyVerticalGrid(
             columns = GridCells.Fixed(columns),
@@ -634,8 +603,6 @@ private fun PageContent(
             modifier = Modifier
                 .fillMaxSize()
                 .nestedScroll(gestures)
-                // Empty space anywhere on the screen: long-press to edit, double-tap for the gesture.
-                // Apps and widgets handle their own touches first, so this only gets the gaps.
                 .pointerInput(Unit) {
                     detectTapGestures(
                         onLongPress = { enterEdit(null) },
@@ -684,7 +651,6 @@ private fun PageContent(
                 }
             }
             if (showApps) {
-                // The Apps header, with Edit and Clear, only shows while editing the screen.
                 if (editing) item(key = "apps-header", span = { GridItemSpan(maxLineSpan) }, contentType = "header") {
                     AppsHeader(
                         count = apps.size,
@@ -696,8 +662,6 @@ private fun PageContent(
                 }
             }
             run {
-                // Apps in parts: each part ends where the next widget area sits. On a screen
-                // without apps, the widget areas simply stack.
                 val shown = if (showApps) apps else emptyList()
                 var start = 0
                 (boards + listOf<app.gridlauncher.data.Board?>(null)).forEachIndexed { i, b ->
@@ -743,7 +707,6 @@ private fun PageContent(
     }
 }
 
-/** In edit mode, above a widget area between apps: where it sits, and its controls. */
 @Composable
 private fun BoardHeader(
     row: Int,
@@ -916,7 +879,6 @@ private fun EditHeader(
                 color = Palette.Muted,
             )
         }
-        // Steps back the last move, resize or align; dimmed when there's nothing to undo.
         Box(
             Modifier
                 .size(44.dp)
@@ -1040,7 +1002,6 @@ private fun HomeAppBanner(onSetDefault: () -> Unit) {
 @Composable
 private fun UndoBar(vm: LauncherViewModel, modifier: Modifier = Modifier) {
     val action by vm.undo.collectAsStateWithLifecycle()
-    // The view model times the offer out, so leaving home doesn't keep it alive.
     val current = action ?: return
     Row(
         modifier
@@ -1066,7 +1027,6 @@ private fun UndoBar(vm: LauncherViewModel, modifier: Modifier = Modifier) {
     }
 }
 
-
 private class TutorialStep(val title: String, val body: String)
 
 private val TUTORIAL = listOf(
@@ -1076,7 +1036,6 @@ private val TUTORIAL = listOf(
     TutorialStep("Many screens", "Swipe between screens, or tap the icons in the bar at the bottom. Swipe past the last screen to add one."),
 )
 
-/** A short first-launch walkthrough, shown once. */
 @Composable
 private fun TutorialOverlay(onDone: () -> Unit) {
     var step by rememberSaveable { mutableIntStateOf(0) }
@@ -1123,7 +1082,6 @@ private fun TutorialOverlay(onDone: () -> Unit) {
     }
 }
 
-/** One cell of a screen's app grid: an app, or a folder of apps on a custom screen. */
 sealed interface GridEntry {
     val key: String
 

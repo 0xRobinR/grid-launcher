@@ -33,7 +33,6 @@ import app.gridlauncher.data.AppEntry
 import app.gridlauncher.data.AppFolder
 import app.gridlauncher.ui.theme.Palette
 
-/** An open folder: its name, editable, and its apps in the same grid cells as home. */
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun FolderSheet(
@@ -98,7 +97,6 @@ fun FolderSheet(
                         )
                     }
                 }
-                // Keep the last row's cells the same width as the others.
                 repeat((3 - apps.size % 3) % 3) { Box(Modifier.weight(1f)) }
             }
             if (apps.isEmpty()) Text("This folder is empty.", fontSize = 13.sp, color = Palette.Muted, modifier = Modifier.width(240.dp))

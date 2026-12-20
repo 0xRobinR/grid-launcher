@@ -21,10 +21,6 @@ import androidx.core.graphics.drawable.toDrawable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/**
- * An app icon ready to draw. [monochrome] icons are the app's themed glyph and sit on a tile;
- * the others are the app's full, already shaped icon.
- */
 class AppIcon(val bitmap: ImageBitmap, val monochrome: Boolean)
 
 class IconLoader(context: Context) {
@@ -40,7 +36,6 @@ class IconLoader(context: Context) {
         override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
     }
 
-    /** Package of the icon pack in use, or empty. Changing it drops the cached icons. */
     @Volatile
     var iconPack: String = ""
         set(value) {
@@ -59,7 +54,6 @@ class IconLoader(context: Context) {
         icons.get(key)?.let { return@withContext it }
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(app.component)
         val info = runCatching { launcherApps.resolveActivity(intent, app.user) }.getOrNull()
-        // An icon pack, when it draws this app, wins over the app's own icon.
         val packIcon = iconPack.takeIf { it.isNotEmpty() }?.let { IconPacks.icon(appContext, it, app.component, densityDpi) }
         if (packIcon != null) {
             val icon = AppIcon(render(if (app.isPrimaryUser) packIcon else packageManager.getUserBadgedIcon(packIcon, app.user), sizePx), monochrome = false)
@@ -70,7 +64,6 @@ class IconLoader(context: Context) {
             ?: packageManager.defaultActivityIcon
         val mono = monochromeOf(drawable, themed)
         val icon = if (mono != null) {
-            // Adaptive icon layers are drawn 25% larger than the icon on every side; match that.
             val glyph = render(mono, sizePx, overflow = 0.25f)
             AppIcon(if (app.isPrimaryUser) glyph else badge(glyph, app, sizePx), monochrome = true)
         } else {
@@ -100,7 +93,6 @@ class IconLoader(context: Context) {
         bitmap
     }
 
-    /** Drops cached icons for a package after it is updated or removed. */
     fun invalidate(packageName: String) {
         val prefix = "$packageName/"
         icons.snapshot().keys.filter { it.startsWith(prefix) }.forEach { icons.remove(it) }
@@ -112,7 +104,6 @@ class IconLoader(context: Context) {
         return render(packageManager.getUserBadgedIcon(plain, app.user), sizePx)
     }
 
-    /** Draws [drawable] into a square; [overflow] extends it past each edge by that share of the size. */
     private fun render(drawable: Drawable, sizePx: Int, overflow: Float = 0f): ImageBitmap {
         val size = sizePx.coerceAtLeast(1)
         val bitmap = createBitmap(size, size)

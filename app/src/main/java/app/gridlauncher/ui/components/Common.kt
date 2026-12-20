@@ -33,7 +33,6 @@ import app.gridlauncher.ui.LauncherViewModel
 import app.gridlauncher.ui.theme.Palette
 import kotlin.math.roundToInt
 
-/** Remembers where an element sits on screen so an app can open from it with a scale-up animation. */
 class LaunchSource {
     var bounds: androidx.compose.ui.geometry.Rect? = null
 }
@@ -100,7 +99,6 @@ fun rememberShortcutIcon(vm: LauncherViewModel, shortcut: ShortcutInfo, size: Dp
 
 private val Grayscale = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
 
-/** A shortcut's own icon, desaturated so it matches the monochrome grid. */
 @Composable
 fun ShortcutGlyph(vm: LauncherViewModel, shortcut: ShortcutInfo, size: Dp, modifier: Modifier = Modifier) {
     val icon = rememberShortcutIcon(vm, shortcut, size)
@@ -111,7 +109,6 @@ fun ShortcutGlyph(vm: LauncherViewModel, shortcut: ShortcutInfo, size: Dp, modif
     }
 }
 
-/** An app icon: themed glyphs sit on a dark tile, full-colour icons draw as they are. */
 @Composable
 fun AppTile(icon: AppIcon?, size: Dp, modifier: Modifier = Modifier) {
     val corner = RoundedCornerShape(size * 0.33f)

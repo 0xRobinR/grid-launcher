@@ -33,10 +33,6 @@ import app.gridlauncher.ui.theme.LocalWidgetCorner
 import app.gridlauncher.ui.theme.Palette
 import app.gridlauncher.widgets.WidgetController
 
-/**
- * A place for another app's widget, from a share code. Tap it to add the real widget here, at
- * this size, through Android's usual prompt; if the app isn't installed, it says so.
- */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun WidgetSlot(widget: PlacedWidget, controller: WidgetController, interactive: Boolean, onFill: () -> Unit, onLongPress: () -> Unit) {

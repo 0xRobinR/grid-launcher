@@ -24,11 +24,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/**
- * Quick timers run in the launcher itself, so the widget can stop them. An exact alarm fires at
- * the end; meanwhile a quiet notification counts down with a Cancel button, and at zero a loud
- * one rings with the alarm sound until dismissed.
- */
 object Timers {
     private const val CHANNEL_RUNNING = "timers_running"
     private const val CHANNEL_DONE = "timers_done"
@@ -64,7 +59,6 @@ object Timers {
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
-    /** Starts (or restarts) the timer for widget [uid], ending at [endsAt] wall-clock ms. */
     fun schedule(context: Context, uid: String, endsAt: Long, lengthMs: Long) {
         val alarms = context.getSystemService(AlarmManager::class.java)
         val fire = broadcast(context, ACTION_FIRE, uid, lengthMs)
@@ -72,13 +66,11 @@ object Timers {
         if (exact) {
             alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, endsAt, fire)
         } else {
-            // Without exact alarms the timer may ring a little late, but it still rings.
             alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, endsAt, fire)
         }
         showRunning(context, uid, endsAt, lengthMs)
     }
 
-    /** Stops the timer for widget [uid] and removes both of its notifications. */
     fun cancel(context: Context, uid: String) {
         context.getSystemService(AlarmManager::class.java).cancel(broadcast(context, ACTION_FIRE, uid))
         val nm = context.getSystemService(NotificationManager::class.java)
@@ -149,7 +141,6 @@ object Timers {
             .setDeleteIntent(dismiss)
             .addAction(Notification.Action.Builder(null, "Dismiss", dismiss).build())
             .build()
-        // Keep ringing until the user dismisses it, like a clock app's timer.
         notification.flags = notification.flags or Notification.FLAG_INSISTENT
         runCatching { nm.notify(doneId(uid), notification) }
     }
@@ -159,7 +150,6 @@ object Timers {
     }
 }
 
-/** Fires, cancels and dismisses Quick timers, from the alarm and from notification buttons. */
 class TimerReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val uid = intent.getStringExtra(Timers.EXTRA_UID) ?: return
@@ -168,7 +158,6 @@ class TimerReceiver : BroadcastReceiver() {
             Timers.ACTION_DISMISS -> Timers.clearDone(context, uid)
             Timers.ACTION_CANCEL -> {
                 Timers.cancel(context, uid)
-                // Clear the widget's countdown too.
                 val pending = goAsync()
                 scope.launch {
                     try {
@@ -188,7 +177,6 @@ class TimerReceiver : BroadcastReceiver() {
     }
 }
 
-/** Alarms don't survive a restart: put back any Quick timer that hasn't finished yet. */
 class TimerBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return

@@ -48,12 +48,10 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** A photo the user picked, filling its frame, cut to [shape]. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ImageWidget(path: String, shape: ImageShape, interactive: Boolean, onLongPress: () -> Unit) {
     val context = LocalContext.current
-    // Decoded off the main thread; a new path (a changed photo) loads afresh.
     val bitmap by produceState<ImageBitmap?>(null, path) {
         value = if (path.isEmpty()) {
             null
@@ -77,7 +75,6 @@ fun ImageWidget(path: String, shape: ImageShape, interactive: Boolean, onLongPre
         if (image != null) {
             Image(image, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         } else {
-            // No photo yet, or its file is gone (say, after restoring a backup on a new phone).
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(12.dp)) {
                 Icon(LauncherIcons.Wallpaper, contentDescription = null, tint = Palette.Muted, modifier = Modifier.size(24.dp))
                 Text(
@@ -91,11 +88,9 @@ fun ImageWidget(path: String, shape: ImageShape, interactive: Boolean, onLongPre
     }
 }
 
-/** The Compose shape for an outline; [corner] is the launcher's widget corner radius. */
 fun ImageShape.toShape(corner: Dp): Shape = when (this) {
     ImageShape.ROUNDED -> RoundedCornerShape(corner)
     ImageShape.OVAL -> PathShape { size -> Path().apply { addOval(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height)) } }
-    // Fully round across the top, gently rounded at the bottom: like a window arch.
     ImageShape.ARCH -> PathShape { size ->
         val r = minOf(size.width / 2f, size.height)
         val b = minOf(size.width, size.height) * 0.08f
@@ -113,18 +108,15 @@ fun ImageShape.toShape(corner: Dp): Shape = when (this) {
     ImageShape.CLOVER -> PathShape { size -> wavy(size, waves = 4, depth = 0.11f) }
 }
 
-/** An ellipse whose edge rises and falls [waves] times around, by [depth] of its radius. */
 private fun wavy(size: Size, waves: Int, depth: Float): Path {
     val cx = size.width / 2f
     val cy = size.height / 2f
-    // Scaled so the bumps' peaks touch the frame's edges.
     val rx = cx / (1f + depth)
     val ry = cy / (1f + depth)
     val steps = 180
     return Path().apply {
         for (i in 0..steps) {
             val a = 2.0 * PI * i / steps
-            // A squarer base for few waves, so a clover fills its frame like the original's corners.
             val k = 1f + depth * cos(waves * a).toFloat()
             val x = cx + rx * k * cos(a).toFloat()
             val y = cy + ry * k * sin(a).toFloat()

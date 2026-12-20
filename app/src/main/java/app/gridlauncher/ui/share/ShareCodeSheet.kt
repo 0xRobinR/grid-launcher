@@ -52,11 +52,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/**
- * Shows a share code as styled QR codes to scan from another phone: one code, or a short series
- * to swipe through. The whole series can be saved or sent as one picture, or the code copied as
- * text.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ShareCodeSheet(code: String, title: String, what: String, onDismiss: () -> Unit) {
@@ -89,8 +84,6 @@ fun ShareCodeSheet(code: String, title: String, what: String, onDismiss: () -> U
                 color = Palette.Muted,
                 textAlign = TextAlign.Center,
             )
-            // One code on screen. With several frames it cycles through them by itself, quickly
-            // enough that a camera held on it reads them all in a second or two.
             var frame by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
             androidx.compose.runtime.LaunchedEffect(parts.size) {
                 while (parts.size > 1) {
@@ -162,7 +155,6 @@ private fun SheetButton(label: String, icon: ImageVector, onClick: () -> Unit) {
     }
 }
 
-/** Saves [bitmap] to Pictures/Grid Launcher. No storage permission is needed for the app's own pictures. */
 private fun saveToPictures(context: Context, bitmap: Bitmap, title: String): Boolean = runCatching {
     val values = ContentValues().apply {
         put(MediaStore.Images.Media.DISPLAY_NAME, "Grid Launcher - ${title.replace(Regex("[^A-Za-z0-9 ]"), "").trim().ifEmpty { "code" }}.png")
@@ -173,7 +165,6 @@ private fun saveToPictures(context: Context, bitmap: Bitmap, title: String): Boo
     context.contentResolver.openOutputStream(uri)?.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } != null
 }.getOrDefault(false)
 
-/** Writes [bitmap] to the app's cache and returns a link other apps can read, for sharing. */
 private fun cacheForSharing(context: Context, bitmap: Bitmap) = runCatching {
     val dir = File(context.cacheDir, "share").apply { mkdirs() }
     val file = File(dir, "grid-launcher-code.png")
@@ -181,5 +172,4 @@ private fun cacheForSharing(context: Context, bitmap: Bitmap) = runCatching {
     FileProvider.getUriForFile(context, "${context.packageName}.share", file)
 }.getOrNull()
 
-/** How long each frame of a live code shows: about four a second, easy for a camera to catch. */
 private const val FRAME_MS = 260L

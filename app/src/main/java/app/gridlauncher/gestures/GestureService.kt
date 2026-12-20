@@ -7,11 +7,6 @@ import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import app.gridlauncher.data.GestureAction
 
-/**
- * Lets home-screen gestures open notifications or quick settings and lock the screen. Android
- * offers these to third-party apps only through an accessibility service the user turns on. The
- * service reads nothing on screen; it only performs those three system actions.
- */
 class GestureService : AccessibilityService() {
     override fun onServiceConnected() {
         instance = this
@@ -37,7 +32,6 @@ class GestureService : AccessibilityService() {
 
         val isEnabled: Boolean get() = instance != null
 
-        /** Performs [action]; returns false if it needs the service and the service is off. */
         fun perform(action: GestureAction): Boolean {
             val service = instance ?: return action == GestureAction.NONE
             val global = when (action) {

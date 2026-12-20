@@ -60,11 +60,6 @@ import java.util.concurrent.Executors
 
 private const val TAG = "LiveScanner"
 
-/**
- * The live-code scanner: a camera view that reads a share code's frames as they cycle on the
- * other phone, in any order, and finishes by itself once it has them all. The camera runs only
- * while this is open.
- */
 @Composable
 fun LiveScanner(onResult: (String) -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
@@ -82,7 +77,6 @@ fun LiveScanner(onResult: (String) -> Unit, onDismiss: () -> Unit) {
                 factory = { ctx -> PreviewView(ctx).apply { scaleType = PreviewView.ScaleType.FILL_CENTER } },
                 modifier = Modifier.fillMaxSize(),
             ) { preview ->
-                // Bound once: the effect below unbinds when the scanner closes.
                 if (preview.tag != null) return@AndroidView
                 preview.tag = true
                 val providerFuture = ProcessCameraProvider.getInstance(context)
@@ -144,7 +138,6 @@ fun LiveScanner(onResult: (String) -> Unit, onDismiss: () -> Unit) {
                 }
             }
 
-            // The frame to aim with, and the progress ring around its centre.
             val accent = Palette.Accent
             Canvas(Modifier.fillMaxSize()) {
                 val side = size.minDimension * 0.7f
@@ -196,5 +189,4 @@ fun LiveScanner(onResult: (String) -> Unit, onDismiss: () -> Unit) {
     }
 }
 
-/** One background thread for reading camera frames, shared by every scanner opened. */
 private val analyzerExecutor by lazy { Executors.newSingleThreadExecutor() }

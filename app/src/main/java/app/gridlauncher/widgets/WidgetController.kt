@@ -19,7 +19,6 @@ import java.text.Collator
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-/** All widgets one app offers, for the "Add a widget" sheet. */
 class WidgetGroup(
     val title: String,
     val packageName: String,
@@ -34,15 +33,10 @@ class WidgetOption(
     val heightDp: Float,
 )
 
-/** Requests that need the activity: binding permission and widget configuration screens. */
 interface WidgetRequests {
     fun requestAdd(info: AppWidgetProviderInfo)
 }
 
-/**
- * Owns the [LauncherWidgetHostView]s of one activity. Views are created once per widget id and
- * reused, so scrolling the home screen does not rebuild them.
- */
 class WidgetController(
     private val activity: Activity,
     private val host: LauncherWidgetHost,
@@ -66,7 +60,6 @@ class WidgetController(
 
     fun requestAdd(info: AppWidgetProviderInfo) = requests.requestAdd(info)
 
-    /** The installed widget provider with this flattened component, or null if its app isn't installed. */
     fun findProvider(flat: String): AppWidgetProviderInfo? {
         val component = android.content.ComponentName.unflattenFromString(flat) ?: return null
         return runCatching { manager.getInstalledProvidersForProfile(Process.myUserHandle()) }.getOrNull()
@@ -78,7 +71,6 @@ class WidgetController(
         runCatching { host.deleteAppWidgetId(appWidgetId) }
     }
 
-    /** Frees widget ids the system still holds for us but that no longer appear on the home screen. */
     fun deleteOrphans(keep: Set<Int>) {
         val held = runCatching { host.appWidgetIds }.getOrNull() ?: return
         held.filter { it !in keep }.forEach { delete(it) }

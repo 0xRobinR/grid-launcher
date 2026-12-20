@@ -3,13 +3,8 @@ package app.gridlauncher.monitor
 import android.content.Context
 import java.io.File
 
-/** One battery reading: when, the charge level, and whether it was charging. */
 data class BatterySample(val time: Long, val percent: Int, val charging: Boolean)
 
-/**
- * A small on-phone log of battery readings for the monitor's 24-hour chart. Readings come from
- * a background check every 15 minutes, plus the monitor itself while it's open. Two days are kept.
- */
 object BatteryHistory {
     private const val FILE = "battery_history.csv"
     private const val KEEP_MS = 48 * 60 * 60 * 1000L
@@ -22,7 +17,6 @@ object BatteryHistory {
         synchronized(lock) {
             val samples = readAll(context)
             val last = samples.lastOrNull()
-            // Skip near-duplicates: same level and state within a few minutes.
             if (last != null && sample.time - last.time < MIN_GAP_MS && last.percent == sample.percent && last.charging == sample.charging) return
             val kept = (samples + sample).filter { it.time >= sample.time - KEEP_MS }
             runCatching {

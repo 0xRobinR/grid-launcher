@@ -37,13 +37,10 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
 
-/** The screen edge nearest the charging port, as the phone is held now. */
 enum class PortEdge { BOTTOM, RIGHT, TOP, LEFT }
 
-/** Whether the phone is charging, and how full it is (0..1). */
 data class ChargeState(val charging: Boolean, val level: Float)
 
-/** Follows the battery: charging or not, and its level. */
 @Composable
 fun rememberChargeState(): ChargeState {
     val context = LocalContext.current
@@ -54,7 +51,6 @@ fun rememberChargeState(): ChargeState {
                 state = readCharge(intent)
             }
         }
-        // The battery broadcast is sticky: registering also hands back the latest state.
         ContextCompat.registerReceiver(context, receiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
             ?.let { state = readCharge(it) }
         onDispose { runCatching { context.unregisterReceiver(receiver) } }
@@ -70,10 +66,6 @@ private fun readCharge(intent: Intent?): ChargeState {
     return ChargeState(plugged, if (level < 0) 0f else level.toFloat() / scale)
 }
 
-/**
- * The edge the charging port is on. Phones have it at the bottom when held upright; turned to
- * landscape the screen rotates, so the port ends up on the right (rotation 90) or left (270).
- */
 @Composable
 fun rememberPortEdge(): PortEdge {
     val view = LocalView.current
@@ -85,8 +77,6 @@ fun rememberPortEdge(): PortEdge {
         else -> PortEdge.BOTTOM
     }
     var edge by remember { mutableStateOf(edgeNow()) }
-    // Follow the display itself: turning straight from one landscape side to the other is a
-    // rotation without a configuration change, so a configuration alone would miss it.
     DisposableEffect(view) {
         val displays = context.getSystemService(android.hardware.display.DisplayManager::class.java)
         val listener = object : android.hardware.display.DisplayManager.DisplayListener {
@@ -103,11 +93,9 @@ fun rememberPortEdge(): PortEdge {
     return edge
 }
 
-/** The drawing itself; also used for the previews in Settings. */
 @Composable
 fun ChargingCanvas(style: ChargingStyle, edge: PortEdge, level: Float, modifier: Modifier = Modifier) {
     val loop = rememberInfiniteTransition(label = "charging")
-    // Seconds, looping every minute; effects use whole cycles of it so the loop is seamless.
     val time by loop.animateFloat(0f, 60f, infiniteRepeatable(tween(60_000, easing = LinearEasing), RepeatMode.Restart), label = "time")
     val accent = Palette.Accent
     Canvas(modifier.clearAndSetSemantics {}) {
@@ -130,10 +118,6 @@ fun ChargingCanvas(style: ChargingStyle, edge: PortEdge, level: Float, modifier:
     }
 }
 
-/**
- * Edge coordinates: [e] runs along the port's edge (0..[length]), [h] is the distance in from it.
- * Every effect draws in these, so one drawing works on any edge.
- */
 internal class EdgeFrame(val edge: PortEdge, private val w: Float, private val h: Float) {
     val length = if (edge == PortEdge.BOTTOM || edge == PortEdge.TOP) w else h
 
@@ -145,7 +129,6 @@ internal class EdgeFrame(val edge: PortEdge, private val w: Float, private val h
     }
 }
 
-/** A repeatable pseudo-random number in 0..1 for [i]. */
 internal fun rand(i: Int, salt: Int = 0): Float {
     val x = sin((i * 12.9898 + salt * 78.233) * 43758.5453)
     return (x - kotlin.math.floor(x)).toFloat()
@@ -154,7 +137,6 @@ internal fun rand(i: Int, salt: Int = 0): Float {
 internal fun DrawScope.glow(f: EdgeFrame, t: Float, accent: Color) {
     val depth = px(90)
     val pulse = 0.55f + 0.45f * ((sin(t * 2 * PI / 2.5) + 1) / 2).toFloat()
-    // Brightest over the port, fading along the edge.
     val steps = 48
     for (i in 0 until steps) {
         val e0 = f.length * i / steps
@@ -178,7 +160,6 @@ private fun DrawScope.fire(f: EdgeFrame, t: Float) {
     val span = minOf(f.length * 0.55f, px(260))
     val tongues = 18
     val base = px(46)
-    // Flames: tongues that sway and flicker, tallest over the port.
     for (i in 0 until tongues) {
         val u = i / (tongues - 1f)
         val e = center - span / 2 + span * u
@@ -206,14 +187,12 @@ private fun DrawScope.fire(f: EdgeFrame, t: Float) {
             ),
         )
     }
-    // A warm bed of light under the flames.
     drawLine(
         Brush.linearGradient(listOf(Color.Transparent, Color(0xFFFF8A3D), Color.Transparent), f.pt(center - span / 2, 0f), f.pt(center + span / 2, 0f)),
         f.pt(center - span / 2, px(1)),
         f.pt(center + span / 2, px(1)),
         strokeWidth = px(4),
     )
-    // Sparks: rise from the fire, drift, and fade out.
     val sparks = 26
     for (i in 0 until sparks) {
         val life = 1.4f + rand(i, 1) * 1.2f
@@ -226,7 +205,6 @@ private fun DrawScope.fire(f: EdgeFrame, t: Float) {
 }
 
 private fun DrawScope.wave(f: EdgeFrame, t: Float, level: Float, accent: Color) {
-    // The water stands as high as the battery is full.
     val height = px(18) + px(54) * level.coerceIn(0f, 1f)
     for (layer in 0..1) {
         val speed = if (layer == 0) 1f else -0.7f
@@ -272,7 +250,6 @@ private fun DrawScope.bubbles(f: EdgeFrame, t: Float, accent: Color) {
 }
 
 private fun DrawScope.electric(f: EdgeFrame, t: Float, accent: Color) {
-    // A jagged arc along the edge that re-forms several times a second, brightest over the port.
     val frameId = (t * 14).toInt()
     val segments = 40
     val path = Path()
@@ -285,12 +262,10 @@ private fun DrawScope.electric(f: EdgeFrame, t: Float, accent: Color) {
     }
     drawPath(path, accent.copy(alpha = 0.25f), style = Stroke(width = px(8), cap = StrokeCap.Round))
     drawPath(path, Color.White.copy(alpha = 0.85f), style = Stroke(width = px(1.6), cap = StrokeCap.Round))
-    // A glow at the port.
     val origin = f.pt(f.length / 2, 0f)
     drawCircle(Brush.radialGradient(listOf(accent.copy(alpha = 0.55f), Color.Transparent), origin, px(70)), radius = px(70), center = origin)
 }
 
-/** Curtains of light that drift along the edge, in the accent and two cooler tones. */
 private fun DrawScope.aurora(f: EdgeFrame, t: Float, accent: Color) {
     val colors = listOf(accent, Color(0xFF5EE6C2), Color(0xFFB08CFF))
     colors.forEachIndexed { layer, color ->
@@ -313,7 +288,6 @@ private fun DrawScope.aurora(f: EdgeFrame, t: Float, accent: Color) {
     }
 }
 
-/** Pulses of light racing out from the port along the edge, both ways, leaving trails. */
 private fun DrawScope.neon(f: EdgeFrame, t: Float, accent: Color) {
     val center = f.length / 2
     val y = px(3)
@@ -336,7 +310,6 @@ private fun DrawScope.neon(f: EdgeFrame, t: Float, accent: Color) {
     }
 }
 
-/** A breathing orb of light half-risen over the port, with sparks circling it. */
 private fun DrawScope.orb(f: EdgeFrame, t: Float, accent: Color) {
     val origin = f.pt(f.length / 2, 0f)
     val breath = 0.85f + 0.15f * sin(t * 2 * PI / 3).toFloat()
@@ -345,7 +318,6 @@ private fun DrawScope.orb(f: EdgeFrame, t: Float, accent: Color) {
     drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.9f), accent.copy(alpha = 0.7f), accent.copy(alpha = 0f)), origin, r), radius = r, center = origin)
     for (i in 0 until 8) {
         val angle = (t * (0.6f + rand(i) * 0.6f) + i / 8f) * 2 * PI
-        // Only the half that's on screen: angles above the edge.
         val a = (angle % (2 * PI)).let { if (it > PI) 2 * PI - it else it }
         val radius = r * (1.3f + rand(i, 3) * 0.6f)
         val e = f.length / 2 + radius * kotlin.math.cos(a).toFloat()
@@ -354,7 +326,6 @@ private fun DrawScope.orb(f: EdgeFrame, t: Float, accent: Color) {
     }
 }
 
-/** Sparks thrown up from the port that arc and fall back, like a fountain. */
 private fun DrawScope.fountain(f: EdgeFrame, t: Float, accent: Color) {
     val center = f.length / 2
     for (i in 0 until 40) {
@@ -363,7 +334,6 @@ private fun DrawScope.fountain(f: EdgeFrame, t: Float, accent: Color) {
         val spread = (rand(i, 3) - 0.5f) * px(150)
         val lift = px(130) + rand(i, 4) * px(70)
         val e = center + spread * p
-        // Up, then down again: a parabola over the spark's life.
         val d = lift * 4 * p * (1 - p)
         val alpha = (1f - p * 0.8f)
         val color = if (i % 3 == 0) Color.White else accent
@@ -372,7 +342,6 @@ private fun DrawScope.fountain(f: EdgeFrame, t: Float, accent: Color) {
     drawCircle(Brush.radialGradient(listOf(accent.copy(alpha = 0.5f), Color.Transparent), f.pt(center, 0f), px(40)), radius = px(40), center = f.pt(center, 0f))
 }
 
-/** A heartbeat trace running along the edge, its beats tallest over the port. */
 private fun DrawScope.heartbeat(f: EdgeFrame, t: Float, accent: Color) {
     val period = px(160)
     val shift = (t * px(120)) % period
@@ -383,7 +352,6 @@ private fun DrawScope.heartbeat(f: EdgeFrame, t: Float, accent: Color) {
         val x = ((e + shift) % period) / period
         val near = 1f - (abs(e - f.length / 2) / (f.length / 2)).coerceIn(0f, 1f)
         val amp = px(10) + px(34) * near
-        // A flat line with a sharp beat: small rise, tall spike, dip, return.
         val beat = when {
             x < 0.40f -> 0f
             x < 0.45f -> (x - 0.40f) / 0.05f * 0.15f
@@ -400,7 +368,6 @@ private fun DrawScope.heartbeat(f: EdgeFrame, t: Float, accent: Color) {
     drawPath(path, accent, style = Stroke(width = px(1.8), cap = StrokeCap.Round))
 }
 
-/** A glow whose colors flow along the edge through the whole rainbow. */
 private fun DrawScope.rainbow(f: EdgeFrame, t: Float) {
     val depth = px(80)
     val steps = 48
@@ -423,5 +390,4 @@ private fun DrawScope.rainbow(f: EdgeFrame, t: Float) {
     }
 }
 
-/** [v] dp in pixels. */
 internal fun DrawScope.px(v: Number): Float = v.toFloat() * density

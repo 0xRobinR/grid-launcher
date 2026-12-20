@@ -23,14 +23,12 @@ class ShareCodeTest {
         ),
     )
 
-    /** This "phone" has com.a and com.b, as user serial 10. */
     private val local: (String) -> String? = { ref -> if (ref.startsWith("com.a") || ref.startsWith("com.b")) "$ref#10" else null }
 
     @Test
     fun aScreenTravelsWithoutPrivateBits() {
         val code = ShareCode.screenCode(page)
         assertTrue(code.startsWith("GL1:"))
-        // Survives line breaks added by a chat app.
         val read = ShareCode.read(code.chunked(40).joinToString("\n"), local) as ShareCode.Shared.Screens
         val p = read.pages.single()
         assertEquals("Work", p.name)
@@ -90,7 +88,6 @@ class ShareCodeTest {
         assertEquals("Spotify · Now playing", slot.label)
         assertEquals(-1, slot.appWidgetId)
         assertEquals(b, slot.bounds)
-        // A widget that can't be named (gone from the phone) is simply left out.
         assertEquals(3, ShareCode.read(ShareCode.screenCode(page), local).let { (it as ShareCode.Shared.Screens).pages.single().widgets.size })
     }
 }

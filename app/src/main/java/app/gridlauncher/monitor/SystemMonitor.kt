@@ -36,7 +36,6 @@ data class BatteryInfo(
     val source: String,
     val temperatureC: Float?,
     val voltageV: Float?,
-    /** Positive while charging, negative while discharging; null if the phone doesn't report it. */
     val currentMa: Int?,
     val chargeMah: Int?,
     val health: String,
@@ -100,10 +99,6 @@ data class Snapshot(
     val device: DeviceInfo,
 )
 
-/**
- * Reads live phone statistics from public Android APIs. Nothing here needs a runtime permission,
- * except screen time, which needs the user to grant usage access in system settings.
- */
 class SystemMonitor(context: Context) {
     private companion object {
         const val LOOKBACK_MS = 6 * 60 * 60 * 1000L
@@ -125,7 +120,6 @@ class SystemMonitor(context: Context) {
     private var lastHeadroomAt = 0L
     private var lastHeadroom: Float? = null
 
-    /** Call when sampling restarts, so the first speed isn't averaged over the time away. */
     fun resetTraffic() {
         lastRx = -1L
         lastTx = -1L
@@ -140,8 +134,6 @@ class SystemMonitor(context: Context) {
         thermal = readThermal(),
         device = readDevice(),
     )
-
-    // ---- Battery ----------------------------------------------------------------------------
 
     private fun readBattery(): BatteryInfo? {
         val intent = runCatching { app.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) }.getOrNull()
@@ -198,14 +190,11 @@ class SystemMonitor(context: Context) {
         )
     }
 
-    /** Most phones report micro-units, some report milli-units; values over 10,000 are micro. */
     private fun microOrMilli(raw: Int): Int? = when {
         raw == Int.MIN_VALUE || raw == 0 -> null
         abs(raw) > 10_000 -> raw / 1000
         else -> raw
     }
-
-    // ---- Network ----------------------------------------------------------------------------
 
     private fun readNetwork(): NetworkInfo {
         val network = connectivity.activeNetwork
@@ -261,8 +250,6 @@ class SystemMonitor(context: Context) {
         )
     }
 
-    // ---- Memory, storage, CPU, thermal, device ----------------------------------------------
-
     private fun readMemory(): MemoryInfo {
         val info = ActivityManager.MemoryInfo()
         activityManager.getMemoryInfo(info)
@@ -293,7 +280,6 @@ class SystemMonitor(context: Context) {
         return CpuInfo(cores, soc, Build.SUPPORTED_ABIS.firstOrNull().orEmpty())
     }
 
-    /** Some phones don't let apps read CPU clock speeds; those cores read as null. */
     private fun readKhz(path: String): Int? = runCatching { File(path).readText().trim().toInt() }.getOrNull()
 
     private fun readThermal(): ThermalInfo {
@@ -308,7 +294,6 @@ class SystemMonitor(context: Context) {
             PowerManager.THERMAL_STATUS_SHUTDOWN -> "Shutdown"
             else -> "Unknown"
         }
-        // The platform allows one headroom reading per second at most; refresh every few seconds.
         val now = SystemClock.elapsedRealtime()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && now - lastHeadroomAt >= 5_000) {
             lastHeadroomAt = now
@@ -331,11 +316,8 @@ class SystemMonitor(context: Context) {
         )
     }
 
-    // ---- Screen time ------------------------------------------------------------------------
-
     fun hasUsageAccess(): Boolean {
         val appOps = app.getSystemService(AppOpsManager::class.java)
-        // Deprecated in API 36 but still the supported check on every version this app runs on.
         @Suppress("DEPRECATION")
         val mode = appOps.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), app.packageName)
         return if (mode == AppOpsManager.MODE_DEFAULT) {
@@ -345,7 +327,6 @@ class SystemMonitor(context: Context) {
         }
     }
 
-    /** Data each app has used since midnight, on Wi-Fi and mobile; null without usage access. */
     @Suppress("DEPRECATION") // NetworkStatsManager still takes the old network type constants.
     fun readDataToday(): DataUsage? {
         if (!hasUsageAccess()) return null
@@ -386,7 +367,6 @@ class SystemMonitor(context: Context) {
         return DataUsage(wifi, mobile, top)
     }
 
-    /** Screen time, unlocks and top apps since midnight; null without usage access. */
     fun readUsageToday(): UsageInfo? {
         if (!hasUsageAccess()) return null
         val usm = app.getSystemService(UsageStatsManager::class.java) ?: return null
@@ -397,13 +377,10 @@ class SystemMonitor(context: Context) {
             set(Calendar.MILLISECOND, 0)
         }.timeInMillis
         val end = System.currentTimeMillis()
-        // Start a few hours early so a session that began before midnight is counted from midnight.
         val events = runCatching { usm.queryEvents(start - LOOKBACK_MS, end) }.getOrNull() ?: return null
         val event = UsageEvents.Event()
         val totals = HashMap<String, Long>()
         var unlocks = 0
-        // One timeline: whichever app came to the front last is the one being used. This counts
-        // split screen and picture-in-picture time once, not once per visible activity.
         var currentPkg: String? = null
         var currentSince = 0L
         fun close(at: Long) {
@@ -432,7 +409,6 @@ class SystemMonitor(context: Context) {
                 UsageEvents.Event.KEYGUARD_HIDDEN -> if (t >= start) unlocks++
             }
         }
-        // This runs while the launcher is in front, so any app still "open" is a stale record.
         if (currentPkg == app.packageName) close(end)
         totals.remove(app.packageName) // Time on the home screen isn't app time.
         val pm = app.packageManager

@@ -56,7 +56,6 @@ class PageOpsTest {
 
     @Test
     fun editsKeepAppsThatArentListedRightNow() {
-        // "locked" is installed but hidden away (for example in a locked Private Space).
         val original = listOf("a", "locked", "b", "c")
         val listed = setOf("a", "b", "c", "d")
         assertEquals(listOf("c", "locked", "a", "d"), PageOps.mergeKeepingUnlisted(original, listOf("c", "a", "d"), listed))
@@ -86,7 +85,6 @@ class PageOpsTest {
     fun undoPutsBackOnlyWhatWasRemoved() {
         val widget = PlacedWidget("w9", WidgetKind.CLOCK, -1, WidgetBounds(0f, 0f, 100f, 50f))
         val removed = PageOps.removeWidget(pages, "w1")
-        // Something else changes before Undo: it survives.
         val later = PageOps.addWidget(removed, "p2", widget)
         val undone = PageOps.reinsertWidget(later, "p1", 0, clock)
         assertEquals(listOf("w1", "w2"), undone[0].widgets.map { it.uid })
@@ -116,7 +114,6 @@ class PageOpsTest {
         assertEquals(listOf("p1"), PageOps.visible(all, 20 * 60, null).map { it.uid })
         val home = pages[1].copy(rule = ScreenRule(wifiEnabled = true, wifiName = "Home"))
         assertEquals(listOf("p2"), PageOps.visible(listOf(home, work), 8 * 60, "Home").map { it.uid })
-        // Nothing matches: the first screen still shows.
         assertEquals(listOf("p2"), PageOps.visible(listOf(home), 8 * 60, null).map { it.uid })
     }
 

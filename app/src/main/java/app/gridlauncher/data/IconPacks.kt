@@ -10,12 +10,6 @@ import android.util.Xml
 import org.xmlpull.v1.XmlPullParser
 import java.util.concurrent.ConcurrentHashMap
 
-/**
- * Icon packs in the common launcher format: an app that lists its icons in appfilter.xml,
- * matching each app's component to a drawable in the pack.
- */
-// Icon packs are other apps whose icons can only be found by name, so resource lookups by name
-// (getIdentifier) are the one way to read them.
 @SuppressLint("DiscouragedApi")
 object IconPacks {
     private val PACK_ACTIONS = listOf("org.adw.launcher.THEMES", "com.novalauncher.THEME", "com.gau.go.launcherex.theme")
@@ -33,7 +27,6 @@ object IconPacks {
             .sortedBy { it.label.lowercase() }
     }
 
-    /** Component (flattened, full class name) to drawable name, read once per pack. */
     private fun mapOf(context: Context, pkg: String): Map<String, String> {
         maps[pkg]?.let { return it }
         val result = HashMap<String, String>()
@@ -57,12 +50,10 @@ object IconPacks {
                 event = parser.next()
             }
         }.isSuccess
-        // A pack that failed to read (not installed yet, or mid-update) is tried again next time.
         if (ok) maps[pkg] = result
         return result
     }
 
-    /** The pack's icon for [component], or null if the pack doesn't draw that app. */
     fun icon(context: Context, pkg: String, component: ComponentName, densityDpi: Int): Drawable? {
         val name = mapOf(context, pkg)[component.flattenToString()] ?: return null
         return runCatching {

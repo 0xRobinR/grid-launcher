@@ -21,7 +21,6 @@ import androidx.compose.ui.text.googlefonts.Font
 import androidx.compose.ui.text.googlefonts.GoogleFont
 import app.gridlauncher.R
 
-/** Dark-only palette from the design. */
 object Palette {
     val Ground = Color(0xFF0F1012)
     val Surface = Color(0xFF17191C)
@@ -33,11 +32,9 @@ object Palette {
     val FgSoft = Color(0xFFC9CDD3)
     val Muted = Color(0xFF9CA1A9)
     val Subtle = Color(0xFF80868F)
-    /** The user's accent color. Backed by snapshot state, so everything drawn with it updates. */
     var Accent: Color by mutableStateOf(Color(0xFF9DB8FF))
         internal set
 
-    /** Accent choices offered in Settings, as (ARGB, name). */
     val accentChoices = listOf(
         0xFF9DB8FF.toInt() to "Blue",
         0xFF8FD6A8.toInt() to "Mint",
@@ -51,7 +48,6 @@ object Palette {
     val Danger = Color(0xFFFF9C8F)
 }
 
-/** Google Fonts offered in Settings. Any other family name can also be typed in. */
 object FontCatalog {
     const val DEFAULT = "Geist"
     const val SYSTEM = ""
@@ -71,7 +67,6 @@ object FontCatalog {
 
     fun displayName(name: String): String = name.ifBlank { "System default" }
 
-    /** Falls back to the system font if the family cannot be downloaded. */
     fun family(name: String): FontFamily {
         val trimmed = name.trim()
         if (trimmed.isEmpty()) return FontFamily.Default
@@ -120,7 +115,6 @@ private fun Typography.withFamily(f: FontFamily) = Typography(
     labelLarge = labelLarge.with(f), labelMedium = labelMedium.with(f), labelSmall = labelSmall.with(f),
 )
 
-/** Corner radius of widget cards, set in Settings. */
 val LocalWidgetCorner = staticCompositionLocalOf { 22.dp }
 
 @Composable
@@ -133,7 +127,6 @@ fun LauncherTheme(
     val family = remember(fontName) { FontCatalog.family(fontName) }
     val typography = remember(family) { Typography().withFamily(family) }
     val accentColor = Color(accent)
-    // Set before any child reads it, so the first frame already uses the saved accent.
     remember(accentColor) {
         Palette.Accent = accentColor
         accentColor

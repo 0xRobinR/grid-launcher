@@ -53,7 +53,6 @@ class CodecTest {
         )
         assertEquals(pages, Codec.decodePages(Codec.encodePages(pages)))
         assertEquals(emptyList<LauncherPage>(), Codec.decodePages("[{\"uid\":\"\"}]"))
-        // A text widget saved without its text settings still gets defaults.
         val bare = Codec.decodeWidgets("""[{"uid":"t","kind":"TEXT"}]""")
         assertEquals(TextSpec(), bare.single().text)
     }

@@ -128,15 +128,12 @@ private fun AppRow(
     }
 }
 
-/** Reorder the grid: long-press a row (or its handle) and drag. Saving switches sorting to Custom. */
 @Composable
 fun ArrangeAppsScreen(vm: LauncherViewModel, settings: LauncherSettings) {
     val targetPage by vm.targetPage.collectAsStateWithLifecycle()
     val gridApps by vm.gridApps.collectAsStateWithLifecycle()
     val allApps by vm.allApps.collectAsStateWithLifecycle()
-    // A screen with its own apps arranges that list; otherwise the global grid order.
     val page = settings.pages.firstOrNull { it.uid == targetPage && it.appsMode == PageApps.CUSTOM }
-    // Rows to arrange: apps, and on a custom screen its folders too, in their place in the set.
     val initial = remember(page, gridApps, allApps) {
         if (page == null) gridApps.map { ArrangeItem(it.key, it, null) } else {
             val byKey = allApps.associateBy(AppEntry::key)
@@ -149,7 +146,6 @@ fun ArrangeAppsScreen(vm: LauncherViewModel, settings: LauncherSettings) {
     }
     val version by vm.contentVersion.collectAsStateWithLifecycle()
     var order by remember { mutableStateOf(initial) }
-    // New installs or uninstalls while this screen is open: keep the user's order, merge the change.
     LaunchedEffect(initial) {
         val keys = initial.map { it.key }.toSet()
         val kept = order.filter { it.key in keys }
@@ -284,7 +280,6 @@ fun ArrangeAppsScreen(vm: LauncherViewModel, settings: LauncherSettings) {
     }
 }
 
-/** A row in Arrange apps: an app, or a folder in a screen's custom set. */
 private class ArrangeItem(val key: String, val app: AppEntry?, val folder: AppFolder?) {
     val label: String get() = app?.label ?: folder?.name.orEmpty()
 }

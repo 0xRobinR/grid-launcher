@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Widget ids and app keys only make sense on this phone, so the layout is never backed up or moved. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" path="." />

@@ -83,13 +83,11 @@ private fun TextAlignment.boxAlign(): Alignment = when (this) {
     TextAlignment.END -> Alignment.CenterEnd
 }
 
-/** The text label widget: the text grows or shrinks to fill its frame. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TextLabelWidget(
     spec: TextSpec,
     interactive: Boolean,
-    /** The height in dp the text really takes inside its frame, after it has sized itself. */
     onTextHeight: (Float) -> Unit = {},
     onLongPress: () -> Unit,
 ) {
@@ -120,8 +118,6 @@ fun TextLabelWidget(
                 letterSpacing = (-0.01).em,
             ),
             autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 320.sp, stepSize = 1.sp),
-            // One line per line the user typed: a word too wide for the frame shrinks the text
-            // rather than being broken across lines.
             softWrap = false,
             maxLines = spec.text.ifBlank { " " }.lines().size,
             onTextLayout = { layout -> onTextHeight(with(density) { layout.size.height.toDp().value }) },
@@ -130,7 +126,6 @@ fun TextLabelWidget(
     }
 }
 
-/** Edits a text label: words, font, weight, alignment and color, with a live preview. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TextEditorSheet(initial: TextSpec, onDismiss: () -> Unit, onSave: (TextSpec) -> Unit) {

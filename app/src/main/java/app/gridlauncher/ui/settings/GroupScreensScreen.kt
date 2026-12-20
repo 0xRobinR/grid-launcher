@@ -51,11 +51,6 @@ import app.gridlauncher.ui.theme.IconLibrary
 import app.gridlauncher.ui.theme.LauncherIcons
 import app.gridlauncher.ui.theme.Palette
 
-/**
- * Suggests screens made of apps that belong together, by type (games, finance, news...) or by
- * publisher (Google, Microsoft...). Each one ticked becomes a screen with just those apps, which
- * the user can then change like any other.
- */
 @Composable
 fun GroupScreensScreen(vm: LauncherViewModel, settings: LauncherSettings) {
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()

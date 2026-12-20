@@ -26,12 +26,7 @@ import app.gridlauncher.launcherApp
 import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
 
-/**
- * Every 15 minutes: logs the battery level for the 24-hour chart and, if monitor alerts are on,
- * warns when the phone runs hot or storage is nearly full. Each alert repeats at most every 6 hours.
- */
 class MonitorWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
-
     override suspend fun doWork(): Result {
         val context = applicationContext
         val battery = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))

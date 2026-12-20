@@ -22,18 +22,12 @@ import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.multi.qrcode.QRCodeMultiReader
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 
-/**
- * Share codes drawn as styled QR codes: round dots in a deep blue-to-violet gradient, rounded
- * corner "eyes", and the launcher's mark in the middle. Any QR scanner still reads them: the
- * dots sit on the module centres scanners sample, and error correction covers the mark.
- */
 object QrArt {
     private const val QUIET = 4
     private val DotStart = Color.rgb(0x1B, 0x2A, 0x6B)
     private val DotEnd = Color.rgb(0x4B, 0x2C, 0x82)
     private val Paper = Color.WHITE
 
-    /** The QR modules for [text], with no margin. */
     fun matrix(text: String): BitMatrix =
         QRCodeWriter().encode(
             text,
@@ -43,7 +37,6 @@ object QrArt {
             mapOf(EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M, EncodeHintType.MARGIN to 0),
         )
 
-    /** One styled code, [sizePx] square, quiet zone included, on white. */
     fun render(text: String, sizePx: Int): Bitmap {
         val m = matrix(text)
         val n = m.width
@@ -57,7 +50,6 @@ object QrArt {
             shader = LinearGradient(0f, 0f, sizePx.toFloat(), sizePx.toFloat(), DotStart, DotEnd, Shader.TileMode.CLAMP)
         }
         val origin = QUIET * cell
-        // The middle, kept clear for the mark: about a fifth of the code, always odd.
         val logo = (n / 5).let { if (it % 2 == 0) it + 1 else it }.coerceAtLeast(5)
         val logoStart = (n - logo) / 2
         fun inFinder(x: Int, y: Int) = (x < 7 && y < 7) || (x >= n - 7 && y < 7) || (x < 7 && y >= n - 7)
@@ -68,7 +60,6 @@ object QrArt {
                 canvas.drawCircle(origin + (x + 0.5f) * cell, origin + (y + 0.5f) * cell, cell * 0.43f, ink)
             }
         }
-        // The three eyes: a rounded ring with a rounded centre.
         for ((fx, fy) in listOf(0 to 0, n - 7 to 0, 0 to n - 7)) {
             val left = origin + fx * cell
             val top = origin + fy * cell
@@ -80,7 +71,6 @@ object QrArt {
             canvas.drawRoundRect(RectF(left + cell / 2, top + cell / 2, left + 6.5f * cell, top + 6.5f * cell), cell * 2f, cell * 2f, ring)
             canvas.drawRoundRect(RectF(left + 2 * cell, top + 2 * cell, left + 5 * cell, top + 5 * cell), cell * 1.1f, cell * 1.1f, ink)
         }
-        // The mark: a white tile with the launcher's four-square grid.
         val l = origin + logoStart * cell
         val size = logo * cell
         canvas.drawRoundRect(RectF(l + cell * 0.4f, l + cell * 0.4f, l + size - cell * 0.4f, l + size - cell * 0.4f), cell * 1.6f, cell * 1.6f, paper)
@@ -95,10 +85,6 @@ object QrArt {
         return bitmap
     }
 
-    /**
-     * A card with every part of a code, to save or send as one picture: a title, the codes in a
-     * grid with "1 of 3" under each, and how to import them.
-     */
     fun card(parts: List<String>, title: String): Bitmap {
         val cols = if (parts.size == 1) 1 else 2
         val rows = (parts.size + cols - 1) / cols
@@ -129,9 +115,7 @@ object QrArt {
         return bitmap
     }
 
-    /** Every QR code text found in [bitmap], such as a screenshot of a share card. */
     fun decode(bitmap: Bitmap): List<String> {
-        // Big photos are scaled down: plenty for QR codes, and much quicker.
         val scale = minOf(1f, 2000f / maxOf(bitmap.width, bitmap.height))
         val src = if (scale < 1f) bitmap.scale((bitmap.width * scale).toInt(), (bitmap.height * scale).toInt()) else bitmap
         val pixels = IntArray(src.width * src.height)

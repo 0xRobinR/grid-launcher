@@ -24,7 +24,6 @@ import java.io.IOException
 private val Context.launcherDataStore: DataStore<Preferences> by preferencesDataStore(name = "launcher_settings")
 
 class SettingsRepository(context: Context) {
-
     private val store = context.applicationContext.launcherDataStore
 
     private object Keys {
@@ -42,7 +41,6 @@ class SettingsRepository(context: Context) {
         val customOrder = stringPreferencesKey("custom_order")
         val launchCounts = stringPreferencesKey("launch_counts")
         val pinnedActions = stringPreferencesKey("pinned_actions")
-        /** Widgets of the single home screen, before screens existed. Read once to migrate. */
         val legacyWidgets = stringPreferencesKey("widgets")
         val legacyWidgetsInitialized = booleanPreferencesKey("widgets_initialized")
         val pages = stringPreferencesKey("pages")
@@ -129,7 +127,6 @@ class SettingsRepository(context: Context) {
         )
     }
 
-    /** The saved screens; an install from before screens existed becomes one screen with its widgets. */
     private fun readPages(p: Preferences): List<LauncherPage> {
         val pages = Codec.decodePages(p[Keys.pages])
         if (pages.isNotEmpty()) return pages
@@ -165,7 +162,6 @@ class SettingsRepository(context: Context) {
 
     suspend fun setCustomOrder(keys: List<String>) = update { p, _ -> p[Keys.customOrder] = Codec.encodeList(keys.distinct()) }
 
-    /** Saves [keys] as the custom order and switches the grid to it, in one write. */
     suspend fun applyCustomOrder(keys: List<String>) = update { p, _ ->
         p[Keys.customOrder] = Codec.encodeList(keys.distinct())
         p[Keys.sortMode] = SortMode.CUSTOM.name
@@ -201,7 +197,6 @@ class SettingsRepository(context: Context) {
         p[Keys.pinnedActions] = Codec.encodePins(s.pinnedActions + (appKey to ids))
     }
 
-    /** Read and write in one transaction, so two quick taps can't overwrite each other. */
     suspend fun togglePin(appKey: String, available: List<String>, shortcutId: String) = update { p, s ->
         val next = QuickActions.togglePin(available, s.pinnedActions[appKey], s.quickActionCount, shortcutId)
         p[Keys.pinnedActions] = Codec.encodePins(s.pinnedActions + (appKey to next))
@@ -217,7 +212,6 @@ class SettingsRepository(context: Context) {
     suspend fun setSwipeUp(action: GestureAction) = update { p, _ -> p[Keys.swipeUp] = action.name }
     suspend fun setDoubleTap(action: GestureAction) = update { p, _ -> p[Keys.doubleTap] = action.name }
 
-    /** Replaces every setting and screen with a restored backup, in one write. */
     suspend fun restore(s: LauncherSettings) = store.edit { p ->
         p[Keys.quickActions] = s.quickActionCount.coerceIn(0, QuickActions.MAX_PER_APP)
         p[Keys.sortMode] = s.sortMode.name
@@ -260,21 +254,15 @@ class SettingsRepository(context: Context) {
         p[Keys.monitorAlerts] = s.monitorAlerts
     }
 
-    /** Replaces every screen at once, for undo and for restoring a backup. */
     suspend fun replacePages(pages: List<LauncherPage>) = update { p, _ ->
         if (pages.isNotEmpty()) p[Keys.pages] = Codec.encodePages(pages)
     }
 
-    /** Applies [transform] to the screens in one transaction. The result is never left empty. */
     suspend fun updatePages(transform: (List<LauncherPage>) -> List<LauncherPage>) = update { p, s ->
         val next = transform(s.pages)
         if (next.isNotEmpty()) p[Keys.pages] = Codec.encodePages(next)
     }
 
-    /**
-     * Runs on every start. A new install gets one screen with the built-in clock; an install from
-     * before screens existed has its widgets moved onto its first screen.
-     */
     suspend fun initializePagesIfNeeded(defaults: () -> List<LauncherPage>) = update { p, s ->
         if (p[Keys.pages] == null) {
             p[Keys.pages] = Codec.encodePages(s.pages.ifEmpty(defaults))

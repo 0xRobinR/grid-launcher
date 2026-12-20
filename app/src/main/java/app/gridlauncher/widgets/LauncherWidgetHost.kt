@@ -20,12 +20,7 @@ class LauncherWidgetHost(context: Context, hostId: Int) : AppWidgetHost(context,
     ): AppWidgetHostView = LauncherWidgetHostView(context)
 }
 
-/**
- * Hosts one app widget. A press held without moving opens edit mode; everything else
- * (taps, scrolling lists inside the widget) reaches the widget untouched.
- */
 class LauncherWidgetHostView(context: Context) : AppWidgetHostView(context) {
-
     var onLongPress: (() -> Unit)? = null
 
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
@@ -46,11 +41,6 @@ class LauncherWidgetHostView(context: Context) : AppWidgetHostView(context) {
         }
     }
 
-    /**
-     * Watches every event of the gesture here rather than in onInterceptTouchEvent: when no child
-     * claims the down event (a blank part of the widget), ViewGroup stops calling the intercept
-     * hook, and the long-press timer would never be cancelled by the finger lifting.
-     */
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
@@ -66,7 +56,6 @@ class LauncherWidgetHostView(context: Context) : AppWidgetHostView(context) {
                 removeCallbacks(longPressRunnable)
         }
         if (longPressFired) {
-            // The long press opened edit mode: cancel the widget's own gesture once, then swallow the rest.
             if (!cancelSent) {
                 cancelSent = true
                 val cancel = MotionEvent.obtain(ev).apply { action = MotionEvent.ACTION_CANCEL }
@@ -80,12 +69,10 @@ class LauncherWidgetHostView(context: Context) : AppWidgetHostView(context) {
             return true
         }
         val handled = super.dispatchTouchEvent(ev)
-        // Keep receiving the gesture even when no child wants it, so the timer is always cancelled.
         return handled || ev.actionMasked == MotionEvent.ACTION_DOWN
     }
 
     override fun requestDisallowInterceptTouchEvent(disallowIntercept: Boolean) {
-        // A child (for example a list inside the widget) took the gesture: it is not a long press.
         if (disallowIntercept) removeCallbacks(longPressRunnable)
         super.requestDisallowInterceptTouchEvent(disallowIntercept)
     }
@@ -102,7 +89,6 @@ class LauncherWidgetHostView(context: Context) : AppWidgetHostView(context) {
         super.onDetachedFromWindow()
     }
 
-    /** Tells the widget the size it is shown at so it can pick the right layout. */
     fun applySize(widthDp: Float, heightDp: Float) {
         if (widthDp == appliedWidthDp && heightDp == appliedHeightDp) return
         appliedWidthDp = widthDp

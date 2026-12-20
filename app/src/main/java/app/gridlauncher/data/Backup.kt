@@ -5,7 +5,6 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
-/** The layout backup file: every setting and screen, as readable JSON. */
 object Backup {
     private const val FORMAT = "grid-launcher-backup"
     private const val VERSION = 1
@@ -53,7 +52,6 @@ object Backup {
         .put("monitorAlerts", s.monitorAlerts)
         .toString(2)
 
-    /** Reads a backup, or returns null if the file isn't one. Unknown or missing values fall back to defaults. */
     fun decode(raw: String): LauncherSettings? {
         val o = try {
             JSONObject(raw)

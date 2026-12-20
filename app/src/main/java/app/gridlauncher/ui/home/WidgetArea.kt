@@ -95,10 +95,6 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.max
 
-/**
- * The free-form area at the top of the home screen. Outside edit mode widgets are live; in edit
- * mode each widget gets a cover that moves it, and the selected one gets corner resize handles.
- */
 @Composable
 fun WidgetArea(
     widgets: List<PlacedWidget>,
@@ -107,55 +103,36 @@ fun WidgetArea(
     snap: Boolean,
     locked: Boolean,
     controller: WidgetController,
-    /** Draws an app pinned on the board: the same cell as in the grid, with its menu and quick actions. */
     appContent: @Composable (PlacedWidget) -> Unit = {},
     onEnterEdit: (String?) -> Unit,
     onSelect: (String?) -> Unit,
-    /**
-     * Saves a drop: the moved widget, any widgets it pushed down (in layout-width dp), which widget
-     * to bring to front, and the layout width they're in.
-     */
     onCommit: (frames: Map<String, WidgetBounds>, bringToFront: String?, layoutWidth: Float) -> Unit,
-    /** The width the saved frames were laid out in; 0 means the current width. */
     layoutWidth: Float = 0f,
     onAreaWidth: (Float) -> Unit,
     actions: WidgetActions,
-    /** Double-tap on empty space, outside edit mode. */
     onDoubleTap: () -> Unit = {},
-    /** The least height the area takes, in dp: a widgets-only screen fills the screen with it. */
     minHeightDp: Float = 0f,
-    /** The least height while editing, so there's room to drop widgets in. */
     minEditHeightDp: Float = 300f,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
         val areaWidth = maxWidth.value
         LaunchedEffect(areaWidth) { onAreaWidth(areaWidth) }
 
-        // The raw frame under the finger while a widget is moved or resized, and frames already
-        // dropped that are waiting for the saved layout to catch up.
         val drafts = remember { mutableStateMapOf<String, Draft>() }
         val settled = remember { mutableStateMapOf<String, WidgetBounds>() }
         LaunchedEffect(editing) { if (!editing) drafts.clear() }
-        // How tall each text label's text really is: its frame hugs it on drop, so the space
-        // around a label in edit mode is the space you see on home.
         val textHeights = remember { HashMap<String, Float>() }
         val currentWidgets by rememberUpdatedState(widgets)
-        // Free-form by default: a widget dropped on another just overlaps it. Holding it over the
-        // same widgets for HOLD_TO_PUSH_MS arms "make room", and those widgets slide down.
         var pushArmed by remember { mutableStateOf(false) }
-        // A widget just dropped on top of others stays drawn on top until the saved order says so.
         var pendingFront by remember { mutableStateOf<String?>(null) }
         LaunchedEffect(widgets) { if (widgets.lastOrNull()?.uid == pendingFront) pendingFront = null }
 
-        // Saved frames are in the screen's layout width; draw them scaled sideways to this width.
         val design = if (layoutWidth > 0f) layoutWidth else areaWidth
         val scale = areaWidth / design
         val toDisplay: (WidgetBounds) -> WidgetBounds = { b -> b.copy(x = b.x * scale, width = b.width * scale) }
         val toDesign: (WidgetBounds) -> WidgetBounds = { b -> b.copy(x = b.x / scale, width = b.width / scale) }
         val base = widgets.associate { w -> w.uid to (settled[w.uid] ?: WidgetGeometry.clamp(toDisplay(w.bounds), areaWidth)) }
         val active = drafts.entries.firstOrNull()?.let { it.key to it.value }
-        // Widgets the dragged one already overlapped when it was picked up. Those are a layout the
-        // user chose: only widgets it newly lands on count for "make room" and "bring to front".
         val startOverlaps = remember(active?.first) {
             active?.first?.let { uid -> overlapsOf(uid, base.getValue(uid), base) }.orEmpty()
         }
@@ -170,7 +147,6 @@ fun WidgetArea(
             }
         }
         val currentStart by rememberUpdatedState(startOverlaps)
-        // A light tick when the widget snaps to a guide, and a firmer one when room is made.
         val view = LocalView.current
         LaunchedEffect(live.guideX, live.guideY) {
             if (active != null && (live.guideX != null || live.guideY != null)) {
@@ -188,15 +164,11 @@ fun WidgetArea(
         val currentBase by rememberUpdatedState(base)
         val currentSnap by rememberUpdatedState(snap)
         val currentPush by rememberUpdatedState(pushArmed)
-        // Drop: save the moved widget and any it pushed down, in one write.
         val release: (String) -> Unit = { uid ->
             drafts.remove(uid)?.let { draft ->
                 val laid = liveLayout(currentBase, uid to draft, areaWidth, currentSnap, push = currentPush, keep = currentStart)
                 val result = hugText(laid, uid, currentWidgets, textHeights)
-                // Only frames that really moved: an unchanged frame would never be confirmed by a
-                // save and would pin the widget in place.
                 val changed = result.frames.filter { (k, v) -> currentBase[k] != v }
-                // Dropped onto a widget it wasn't already on, without making room: keep it on top.
                 val front = uid.takeIf { !currentPush && (result.overlaps - currentStart).isNotEmpty() }
                 settled.putAll(changed)
                 pushArmed = false
@@ -221,14 +193,11 @@ fun WidgetArea(
         val currentDoubleTap by rememberUpdatedState(onDoubleTap)
 
         Box(
-            // Widgets are placed by absolute offsets from the left, in every language direction.
             contentAlignment = AbsoluteAlignment.TopLeft,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(height.dp)
                 .then(if (editing) Modifier.editGrid() else Modifier)
-                // Restarted on entering or leaving edit mode: double-tap only listens outside it, so
-                // tap-to-deselect in edit mode isn't held back waiting for a second tap.
                 .pointerInput(editing) {
                     detectTapGestures(
                         onTap = { if (currentEditing) onSelect(null) },
@@ -270,7 +239,6 @@ fun WidgetArea(
                 }
             }
             if (live.guideX != null || live.guideY != null) Guides(live.guideX, live.guideY)
-            // The selected widget's tools float right under it (or above it, near the bottom).
             val selected = widgets.firstOrNull { it.uid == selectedUid }
             if (editing && !locked && selected != null && drafts.isEmpty()) {
                 val frame = live.frames[selected.uid] ?: base.getValue(selected.uid)
@@ -321,7 +289,6 @@ private fun WidgetFrame(
     actions: WidgetActions,
     dragHint: String?,
     onTop: Boolean,
-    /** The saved frame, scaled to this width, to tell when a settled drop has been saved. */
     savedFrame: WidgetBounds,
     onTextHeight: (Float) -> Unit,
 ) {
@@ -329,8 +296,6 @@ private fun WidgetFrame(
     val info = remember(widget.appWidgetId) {
         if (widget.kind == WidgetKind.APP_WIDGET) controller.providerInfo(widget.appWidgetId) else null
     }
-    // Every widget resizes both ways, even one whose app asks for a fixed size. On an axis the app
-    // allows resizing, its own minimum holds; otherwise only the launcher's minimum does.
     val resizeH = true
     val resizeV = true
     val (minW, minH) = remember(info) {
@@ -345,9 +310,6 @@ private fun WidgetFrame(
         }
     }
 
-    // Once the saved layout catches up with this exact frame, the settled frame is no longer needed.
-    // Any later change to the saved frame (the save itself, Undo, align) ends the settled frame, so
-    // it can never pin the widget in place.
     var firstBounds by remember { mutableStateOf(true) }
     LaunchedEffect(widget.bounds) {
         if (firstBounds) {
@@ -363,12 +325,10 @@ private fun WidgetFrame(
     val latestReleaseState = rememberUpdatedState(onRelease)
     val latestRelease by latestReleaseState
     val latestReleaseOnDispose = latestReleaseState
-    // This widget leaving the screen mid-gesture never leaves the gesture half done.
     DisposableEffect(uid) { onDispose { if (drafts.containsKey(uid)) latestReleaseOnDispose.value(uid) } }
     val commit = { latestRelease(uid) }
     val shape = RoundedCornerShape(LocalWidgetCorner.current)
     val active = drafts.containsKey(uid)
-    // Widgets that make room, or slide back, glide there; the one under the finger follows it exactly.
     val position = remember { Animatable(Offset(frame.x, frame.y), Offset.VectorConverter) }
     LaunchedEffect(frame.x, frame.y, active, editing) {
         val target = Offset(frame.x, frame.y)
@@ -377,7 +337,6 @@ private fun WidgetFrame(
 
     Box(
         Modifier
-            // Read in the layout phase, so a gliding widget doesn't recompose on every frame.
             .absoluteOffset { IntOffset(position.value.x.dp.roundToPx(), position.value.y.dp.roundToPx()) }
             .size(frame.width.dp, frame.height.dp)
             .zIndex(if (active || onTop) 1f else 0f),
@@ -420,7 +379,6 @@ private fun WidgetFrame(
                         detectDragGestures(
                             onDragStart = {
                                 onSelect(uid)
-                                // One widget at a time: a second finger on another widget is ignored.
                                 if (drafts.isEmpty()) drafts[uid] = Draft(latestFrame, moving = true)
                             },
                             onDragEnd = { commit() },
@@ -436,9 +394,6 @@ private fun WidgetFrame(
                     },
             )
             if (selected && !locked && (resizeH || resizeV)) {
-                // On a small widget four handles would cover it, leaving nothing to drag: keep one.
-                // Decided when the resize starts and kept until it ends: a handle that vanished
-                // under the finger would leave the resize unfinished.
                 val small = minOf(frame.width, frame.height) < 112f
                 var cornersSmall by remember { mutableStateOf(small) }
                 if (!active) cornersSmall = small
@@ -480,11 +435,6 @@ private fun WidgetBounds.closeTo(o: WidgetBounds) =
     kotlin.math.abs(x - o.x) < 0.5f && kotlin.math.abs(y - o.y) < 0.5f &&
         kotlin.math.abs(width - o.width) < 0.5f && kotlin.math.abs(height - o.height) < 0.5f
 
-/**
- * A text label's text sits centered in its frame, sized to the frame's width, so a tall frame
- * leaves empty bands above and below that look like extra space once edit frames are gone.
- * Shrinks a dropped label's frame to its text, keeping the text where it is.
- */
 private fun hugText(laid: LiveLayout, uid: String, widgets: List<PlacedWidget>, heights: Map<String, Float>): LiveLayout {
     if (widgets.firstOrNull { it.uid == uid }?.kind != WidgetKind.TEXT) return laid
     val frame = laid.frames[uid] ?: return laid
@@ -495,27 +445,20 @@ private fun hugText(laid: LiveLayout, uid: String, widgets: List<PlacedWidget>, 
     return LiveLayout(laid.frames + (uid to hugged), laid.guideX, laid.guideY, laid.overlaps)
 }
 
-/** Room left above and below a hugged label's text, in dp. */
 private const val TEXT_HUG_PAD_DP = 4f
 
-/** A widget under the finger: its raw frame, and whether it's being moved (true) or resized. */
 data class Draft(val bounds: WidgetBounds, val moving: Boolean)
 
-/** What a widget's floating toolbar can do. */
 class WidgetActions(
     val onAlign: (String, HorizontalAlign) -> Unit,
     val onEdit: (String) -> Unit,
     val onFront: (String) -> Unit,
     val onRemove: (PlacedWidget) -> Unit,
-    /** Starts (minutes) or stops (null) a Quick timer. */
     val onTimer: (String, Int?) -> Unit,
     val onTimerExtend: (String) -> Unit,
     val onMessage: (String) -> Unit,
-    /** Opens the photo picker to change a photo widget's photo. */
     val onChangeImage: (String) -> Unit = {},
-    /** Moves a photo widget on to its next outline. */
     val onShape: (String) -> Unit = {},
-    /** Sets up a placeholder from a share code as the real widget. */
     val onFillSlot: (PlacedWidget) -> Unit = {},
 )
 
@@ -525,21 +468,15 @@ private class LiveLayout(
     val frames: Map<String, WidgetBounds>,
     val guideX: Float?,
     val guideY: Float?,
-    /** Widgets the moving one sits on, by their saved places; empty when it's over open space. */
     val overlaps: Set<String> = emptySet(),
 )
 
-/**
- * Where every widget is drawn while one is under the finger: the moving one aligned to guides
- * (or the grid). Widgets it sits on stay put unless [push] is on, when they slide down.
- */
 private fun liveLayout(
     base: Map<String, WidgetBounds>,
     active: Pair<String, Draft>?,
     areaWidth: Float,
     snap: Boolean,
     push: Boolean,
-    /** Widgets the dragged one already overlapped when picked up: left in place, never pushed. */
     keep: Set<String> = emptySet(),
 ): LiveLayout {
     if (active == null || active.first !in base) return LiveLayout(base, null, null)
@@ -563,7 +500,6 @@ private fun liveLayout(
 private fun overlapsOf(uid: String, frame: WidgetBounds, base: Map<String, WidgetBounds>): Set<String> =
     base.filter { (k, v) -> k != uid && WidgetLayout.intersects(v, frame) }.keys
 
-/** Align, edit, bring to front and remove, floating next to the selected widget. */
 @Composable
 private fun WidgetToolbar(widget: PlacedWidget, frame: WidgetBounds, areaWidth: Float, areaHeight: Float, actions: WidgetActions) {
     val editable = widget.kind == WidgetKind.TEXT || widget.kind == WidgetKind.NOTE
@@ -582,7 +518,6 @@ private fun WidgetToolbar(widget: PlacedWidget, frame: WidgetBounds, areaWidth: 
             .clip(CircleShape)
             .background(Palette.Surface3)
             .border(1.dp, Palette.LineStrong, CircleShape)
-            // The whole bar takes touches, so a near miss between buttons can't reach what's under it.
             .pointerInput(Unit) { detectTapGestures { } }
             .padding(6.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -616,7 +551,6 @@ private fun ToolIcon(label: String, icon: ImageVector, danger: Boolean = false, 
     }
 }
 
-/** Dashed accent lines showing what a moving widget lined up with. */
 @Composable
 private fun BoxScope.Guides(guideX: Float?, guideY: Float?) {
     Canvas(Modifier.matchParentSize().zIndex(2f)) {
@@ -633,7 +567,6 @@ private fun BoxScope.Guides(guideX: Float?, guideY: Float?) {
     }
 }
 
-// Absolute alignment: frames use absolute coordinates, so handles must not mirror in RTL.
 private fun Corner.alignment(): Alignment = when (this) {
     Corner.TOP_LEFT -> AbsoluteAlignment.TopLeft
     Corner.TOP_RIGHT -> AbsoluteAlignment.TopRight
@@ -652,7 +585,6 @@ private fun ResizeHandle(
     val latestStart by rememberUpdatedState(onStart)
     val latestDrag by rememberUpdatedState(onDrag)
     val latestEnd by rememberUpdatedState(onEnd)
-    // If the handle leaves the screen mid-drag, its gesture is dropped without an end: finish it.
     var dragging by remember { mutableStateOf(false) }
     DisposableEffect(Unit) { onDispose { if (dragging) latestEnd() } }
     Box(
@@ -690,8 +622,6 @@ private fun AppWidget(
     controller: WidgetController,
     onLongPress: () -> Unit,
 ) {
-    // Not remembered: the controller caches views it created, and a widget that was unavailable
-    // (its app updating, say) is looked up again on the next recomposition.
     val hostView = controller.hostView(appWidgetId)
     if (hostView == null) {
         Box(
@@ -711,7 +641,6 @@ private fun AppWidget(
     key(appWidgetId) {
         AndroidView(
             factory = { context -> FrameLayout(context) },
-            // Other apps' widgets get the same rounded corners as the launcher's own.
             modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(LocalWidgetCorner.current)),
             onRelease = { container -> container.removeAllViews() },
             update = { container ->
@@ -723,7 +652,6 @@ private fun AppWidget(
                     )
                 }
                 hostView.onLongPress = { latestLongPress() }
-                // Each size update wakes the widget's app, so send it once the resize ends.
                 if (!resizing) hostView.applySize(frame.width, frame.height)
             },
         )
@@ -762,7 +690,6 @@ private fun ClockWidget(heightDp: Float, interactive: Boolean, onLongPress: () -
     Column(
         Modifier
             .fillMaxSize()
-            // Long-pressing blank space inside the clock edits it, like any other widget.
             .combinedClickable(
                 enabled = interactive,
                 interactionSource = null,
@@ -815,7 +742,6 @@ private fun ClockWidget(heightDp: Float, interactive: Boolean, onLongPress: () -
 
 private fun formatTime(millis: Long, is24: Boolean, locale: Locale): String {
     val skeleton = if (is24) "Hm" else "hm"
-    // Drop the AM/PM marker: the large clock reads like the design, "10:24".
     val pattern = DateFormat.getBestDateTimePattern(locale, skeleton).replace("a", "").trim()
     return SimpleDateFormat(pattern, locale).format(Date(millis))
 }

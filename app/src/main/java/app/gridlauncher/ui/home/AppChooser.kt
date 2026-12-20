@@ -29,7 +29,6 @@ import app.gridlauncher.ui.components.AppTile
 import app.gridlauncher.ui.components.rememberAppIcon
 import app.gridlauncher.ui.theme.Palette
 
-/** Picks one app to pin on the board, from every app that isn't hidden, A to Z. */
 @Composable
 fun AppChooserDialog(vm: LauncherViewModel, themed: Boolean, onDismiss: () -> Unit, onPick: (AppEntry) -> Unit) {
     val apps by vm.allApps.collectAsStateWithLifecycle()

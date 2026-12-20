@@ -50,10 +50,6 @@ import app.gridlauncher.ui.components.ScreenHeader
 import app.gridlauncher.ui.components.rememberAppIcon
 import app.gridlauncher.ui.theme.Palette
 
-/**
- * Chooses the custom set of apps for one home screen. Apps can be ticked one by one, or copied
- * from all apps, favorites or another screen's set.
- */
 @Composable
 fun AppPickerScreen(vm: LauncherViewModel, settings: LauncherSettings) {
     val targetUid by vm.targetPage.collectAsStateWithLifecycle()
@@ -73,13 +69,11 @@ fun AppPickerScreen(vm: LauncherViewModel, settings: LauncherSettings) {
         AppOrdering.sort(all, AppEntry::key, AppEntry::label, SortMode.AZ, emptyMap(), emptyList())
     }
     val installed = remember(all) { all.map { it.key }.toSet() }
-    // Apps inside this screen's folders are already on it; they're shown ticked but fixed.
     val inFolders = remember(page.folders) { page.folders.flatMap { f -> f.apps.map { it to f.name } }.toMap() }
     var selected by rememberSaveable(page.uid) {
         mutableStateOf(if (page.appsMode == PageApps.CUSTOM) page.apps.filter { it in installed } else emptyList())
     }
 
-    // Sources to copy from: all apps, favorites, and every other screen with its own set.
     val sources = buildList {
         add("All apps" to visible.map { it.key })
         if (settings.favorites.isNotEmpty()) add("Favorites" to settings.favorites)

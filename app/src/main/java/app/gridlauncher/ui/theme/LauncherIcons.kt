@@ -8,7 +8,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 
-/** Stroke icons from the design, drawn on a 24-unit grid. Tint them with `Icon(tint = …)`. */
 object LauncherIcons {
     private fun stroke(name: String, vararg paths: String, width: Float = 1.8f): ImageVector =
         ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {

@@ -8,7 +8,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 
-/** Icons a user can give a screen in the navbar. Line icons on a 24-unit grid, built on demand. */
 object IconLibrary {
     class Entry(val key: String, val label: String, val path: String)
 
@@ -58,7 +57,6 @@ object IconLibrary {
     private val byKey = entries.associateBy { it.key }
     private val cache = HashMap<String, ImageVector>()
 
-    /** The default icon for a screen with none chosen: home first, then a grid. */
     fun defaultKey(index: Int) = if (index == 0) "home" else "grid"
 
     fun keyFor(chosen: String, index: Int) = chosen.takeIf { it in byKey } ?: defaultKey(index)

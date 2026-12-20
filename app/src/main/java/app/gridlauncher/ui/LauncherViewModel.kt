@@ -65,13 +65,10 @@ import java.util.UUID
 enum class Screen { HOME, SETTINGS, FONTS, HIDDEN_APPS, ARRANGE_APPS, PICK_APPS, TUTORIALS, GROUPS, SETUPS }
 
 sealed interface HomeEvent {
-    /** Close long-press menus and dialogs. */
     data object CloseMenus : HomeEvent
 
-    /** Show the first home screen, scrolled to the top. */
     data object GoHome : HomeEvent
 
-    /** Swipe to the screen with this uid. */
     data class ShowPage(val uid: String) : HomeEvent
 }
 
@@ -79,23 +76,19 @@ private const val UNDO_WINDOW_MS = 6_000L
 
 private const val LAYOUT_HISTORY = 30
 
-/** [LauncherViewModel.photoRequest] for a new photo widget rather than an existing one. */
 const val NEW_PHOTO = "new-photo"
 
 class LauncherViewModel(application: Application) : AndroidViewModel(application) {
-
     private val launcher = application.launcherApp
     private val repo = launcher.apps
     private val store = launcher.settings
     val icons = launcher.icons
 
-    /** Null until the first read from disk, so the home screen never flashes default values. */
     val settings: StateFlow<LauncherSettings?> =
         store.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val allApps: StateFlow<List<AppEntry>> = repo.apps
 
-    /** Every visible app in the global sort order: what an "All apps" screen shows. */
     val gridApps: StateFlow<List<AppEntry>> = combine(repo.apps, store.settings) { apps, s ->
         AppOrdering.sort(
             items = apps.filter { it.key !in s.hiddenApps },
@@ -107,13 +100,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    /** Recently opened apps, most recent first, for the recents row. */
     val recentApps: StateFlow<List<AppEntry>> = combine(repo.apps, store.settings) { apps, s ->
         val byKey = apps.associateBy(AppEntry::key)
         s.recents.mapNotNull(byKey::get).filter { it.key !in s.hiddenApps }.take(6)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    /** Notification counts per app, from the notification-dots listener. */
     val notificationCounts: StateFlow<Map<String, Int>> = NotificationCounts.counts
 
     val favoriteApps: StateFlow<List<AppEntry>> = combine(repo.apps, store.settings) { apps, s ->
@@ -121,7 +112,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         s.favorites.mapNotNull(byKey::get).filter { it.key !in s.hiddenApps }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    /** Changes whenever app icons or shortcuts should be reloaded. */
     val contentVersion: StateFlow<Int> = repo.version
 
     private val _shortcutPermission = MutableStateFlow(repo.hasShortcutPermission())
@@ -142,43 +132,35 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val _pageSheetOpen = MutableStateFlow(false)
     val pageSheetOpen: StateFlow<Boolean> = _pageSheetOpen.asStateFlow()
 
-    /** The text widget whose editor is open. */
     private val _editingText = MutableStateFlow<String?>(null)
     val editingText: StateFlow<String?> = _editingText.asStateFlow()
 
-    /** The home screen in view, or null while the phone monitor is in view. */
     private val _currentPage = MutableStateFlow<String?>(null)
     val currentPage: StateFlow<String?> = _currentPage.asStateFlow()
 
-    /** The screen the app picker or arrange screen works on; null means the global order. */
     private val _targetPage = MutableStateFlow<String?>(null)
     val targetPage: StateFlow<String?> = _targetPage.asStateFlow()
 
     private val _events = MutableSharedFlow<HomeEvent>(extraBufferCapacity = 8)
     val events: SharedFlow<HomeEvent> = _events.asSharedFlow()
 
-    /** Each screen's grid scroll position, kept while Settings or a picker is open. */
     val gridStates = HashMap<String, LazyGridState>()
 
-    /** Width of the widget area in dp, measured by the home screen. */
     @Volatile
     var widgetAreaWidthDp: Float = 360f
 
     init {
-        // The 15-minute monitor check runs only while the monitor or its alerts are on.
         viewModelScope.launch {
             store.settings.map { it.monitorEnabled || it.monitorAlerts }.distinctUntilChanged().collect { on ->
                 if (on) MonitorWorker.schedule(getApplication()) else MonitorWorker.cancel(getApplication())
             }
         }
-        // Photos left behind by widgets removed in an earlier run.
         viewModelScope.launch {
             val first = store.settings.first()
             val used = first.pages.flatMap { p -> p.widgets.mapNotNull { it.image.takeIf(String::isNotEmpty) } }.toSet()
             ImageStore.deleteUnused(getApplication(), used + SetupStore.photosInUse(getApplication()))
             _setups.value = SetupStore.list(getApplication())
         }
-        // Icon packs: switching one reloads every icon.
         viewModelScope.launch {
             store.settings.map { it.iconPack }.distinctUntilChanged().collect { pack ->
                 if (pack.isNotEmpty()) IconPacks.forget(pack)
@@ -197,8 +179,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     private fun defaultClock() = PlacedWidget(newUid(), WidgetKind.CLOCK, -1, WidgetBounds(0f, 0f, 264f, 112f))
 
-    // ---- Lifecycle and navigation ------------------------------------------------------------
-
     fun onResume() {
         val granted = repo.hasShortcutPermission()
         if (granted != _shortcutPermission.value) {
@@ -214,11 +194,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _editingText.value = null
     }
 
-    /**
-     * [alreadyOnTop] is true when Home was pressed while the launcher was already in front. Coming
-     * back from another app only closes transient UI; pressing Home again goes to the first screen.
-     */
-    /** Back to the first screen, scrolled to the top, closing any open menu. */
     fun goToFirstScreen() {
         _events.tryEmit(HomeEvent.CloseMenus)
         _events.tryEmit(HomeEvent.GoHome)
@@ -255,7 +230,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     private var returnToSettingsFromArrange = false
 
-    /** Opens drag-to-arrange for [pageUid]'s own apps, or for the global order when null. */
     fun openArrange(fromSettings: Boolean, pageUid: String? = null) {
         returnToSettingsFromArrange = fromSettings
         _targetPage.value = pageUid
@@ -268,7 +242,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun onPageShown(uid: String?) {
-        // A screen just added opens its options as soon as it's in view.
         if (uid != null && uid == sheetForNewPage) {
             sheetForNewPage = null
             _currentPage.value = uid
@@ -278,11 +251,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
         if (_currentPage.value == uid) return
         _currentPage.value = uid
-        // The phone monitor has nothing to edit.
         if (uid == null && _editing.value) exitEdit()
     }
-
-    // ---- Edit mode ---------------------------------------------------------------------------
 
     fun enterEdit(selectUid: String? = null) {
         _events.tryEmit(HomeEvent.CloseMenus)
@@ -302,13 +272,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _selectedWidget.value = uid
     }
 
-    /** The widget area new widgets go into: empty for the top one, else a board's uid. */
     private var targetBoard = ""
 
-    /**
-     * Opens Add widget for widget area [board]; without one, the area of the selected widget, or
-     * the top area.
-     */
     fun openPicker(board: String? = null) {
         val selectedBoard = _selectedWidget.value?.let { uid ->
             settings.value?.pages.orEmpty().firstNotNullOfOrNull { p -> p.widgets.firstOrNull { it.uid == uid } }?.board
@@ -318,9 +283,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _pickerOpen.value = true
     }
 
-    // ---- Widget areas between apps ----------------------------------------------------------
-
-    /** Adds a widget area to screen [pageUid], two rows of apps below the last one. */
     fun addBoard(pageUid: String) = viewModelScope.launch {
         val page = settings.value?.pages?.firstOrNull { it.uid == pageUid } ?: return@launch
         val row = (page.boards.maxOfOrNull { it.afterRow } ?: 0) + 2
@@ -334,7 +296,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         store.updatePages { PageOps.moveBoard(it, pageUid, boardUid, delta) }
     }
 
-    /** Removes a widget area and its widgets, with Undo. */
     fun removeBoard(pageUid: String, boardUid: String) = viewModelScope.launch {
         var removed: Pair<app.gridlauncher.data.Board, List<PlacedWidget>>? = null
         store.updatePages { pages ->
@@ -365,8 +326,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _pageSheetOpen.value = false
     }
 
-    // ---- Widgets -----------------------------------------------------------------------------
-
     fun updateWidgetBounds(uid: String, bounds: WidgetBounds) = viewModelScope.launch {
         store.updatePages { PageOps.updateWidget(it, uid) { w -> w.copy(bounds = bounds) } }
     }
@@ -375,14 +334,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         store.updatePages { PageOps.bringToFront(it, uid) }
     }
 
-    /**
-     * Removes a widget, with Undo. Its system widget id is freed only once Undo has passed, so an
-     * undone app widget comes back intact. A running Quick timer on it is stopped.
-     */
     fun removeWidget(uid: String) = viewModelScope.launch {
         if (_selectedWidget.value == uid) _selectedWidget.value = null
         var removed: Triple<String, Int, PlacedWidget>? = null
-        // Read what's removed inside the same write, so it matches exactly what was saved.
         store.updatePages { pages ->
             val page = PageOps.pageOf(pages, uid) ?: return@updatePages pages
             val index = page.widgets.indexOfFirst { it.uid == uid }
@@ -403,12 +357,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         )
     }
 
-    // ---- Undo --------------------------------------------------------------------------------
-
-    /**
-     * The last undoable change. [restore] puts back only what that change removed, so anything
-     * done since is kept; [widgetIds] are app widget ids held back until Undo has passed.
-     */
     class UndoAction(
         val message: String,
         val restore: (List<LauncherPage>) -> List<LauncherPage>,
@@ -419,11 +367,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     val undo: StateFlow<UndoAction?> = _undo.asStateFlow()
     private var undoTimeout: Job? = null
 
-    /** App widget ids that a pending Undo may still bring back; startup cleanup must keep them. */
     val heldWidgetIds: Set<Int> get() = _undo.value?.widgetIds.orEmpty()
 
     private fun offerUndo(message: String, restore: (List<LauncherPage>) -> List<LauncherPage>, widgetIds: Set<Int> = emptySet()) {
-        // A newer change replaces the offer; the older one becomes final.
         finalizeUndo()
         val action = UndoAction(message, restore, widgetIds)
         _undo.value = action
@@ -440,7 +386,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { store.updatePages(action.restore) }
     }
 
-    /** Makes the pending change final: frees any app widget ids it was holding. */
     private fun finalizeUndo() {
         undoTimeout?.cancel()
         val action = _undo.value ?: return
@@ -448,14 +393,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val host = launcher.widgetHost
         val ids = action.widgetIds
         viewModelScope.launch {
-            // A widget a saved setup still holds stays set up, for when that setup is applied.
             val saved = if (ids.isEmpty()) emptySet() else SetupStore.widgetIdsInUse(getApplication())
             ids.filter { it !in saved }.forEach { id -> runCatching { host.deleteAppWidgetId(id) } }
         }
         cleanImages()
     }
 
-    /** Adds one of the launcher's own widgets. A text label or note opens its editor straight away. */
     fun addBuiltIn(kind: WidgetKind): Job {
         val (w, h) = builtInSize(kind)
         val text = when (kind) {
@@ -484,10 +427,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         WidgetKind.WIDGET_SLOT -> 200f to 100f
     }
 
-    // ---- The board: apps and photos among the widgets ----------------------------------------
-
     private val _photoRequest = MutableStateFlow<String?>(null)
-    /** A photo the home screen should ask for: [NEW_PHOTO] for a new widget, or a widget's uid. */
     val photoRequest: StateFlow<String?> = _photoRequest.asStateFlow()
 
     fun requestPhoto(forUid: String?) {
@@ -498,7 +438,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _photoRequest.value = null
     }
 
-    /** Pins [app] among the widgets of screen [pageUid], sized like one cell of its grid. */
     fun placeAppOnBoard(pageUid: String?, app: AppEntry, board: String = targetBoard): Job {
         val s = settings.value
         val page = s?.pages?.firstOrNull { it.uid == pageUid }
@@ -510,7 +449,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         return addWidget(WidgetKind.APP, -1, width, height, pageUid = pageUid ?: _currentPage.value, appKey = app.key, board = board)
     }
 
-    /** Adds a photo widget showing [uri], copied into the launcher's own files first. */
     fun addImage(uri: android.net.Uri) = viewModelScope.launch {
         val uid = newUid()
         val path = ImageStore.import(getApplication(), uri, uid)
@@ -522,7 +460,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         addWidget(WidgetKind.IMAGE, -1, w, h, image = path, uid = uid)
     }
 
-    /** Swaps the photo in widget [uid] for [uri]. */
     fun setImage(uid: String, uri: android.net.Uri) = viewModelScope.launch {
         val path = ImageStore.import(getApplication(), uri, uid)
         if (path == null) {
@@ -533,7 +470,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         cleanImages()
     }
 
-    /** Moves photo widget [uid] on to its next outline. */
     fun cycleImageShape(uid: String) = viewModelScope.launch {
         store.updatePages { pages ->
             PageOps.updateWidget(pages, uid) { w ->
@@ -543,22 +479,17 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    /** Deletes stored photos no widget uses, unless an Undo could still bring one back. */
     private fun cleanImages() = viewModelScope.launch {
         if (_undo.value != null) return@launch
         val used = settings.value?.pages.orEmpty().flatMap { p -> p.widgets.mapNotNull { it.image.takeIf(String::isNotEmpty) } }.toSet()
         ImageStore.deleteUnused(getApplication(), used + SetupStore.photosInUse(getApplication()))
     }
 
-    // ---- Saved setups ------------------------------------------------------------------------
-
     private val _setups = MutableStateFlow<List<SavedSetup>>(emptyList())
-    /** Setups saved on this phone, newest first. */
     val setups: StateFlow<List<SavedSetup>> = _setups.asStateFlow()
 
     fun refreshSetups() = viewModelScope.launch { _setups.value = SetupStore.list(getApplication()) }
 
-    /** Saves the whole launcher, as it is now, under [name]. */
     fun saveLauncherSetup(name: String) = viewModelScope.launch {
         val s = settings.value ?: return@launch
         SetupStore.saveLauncher(getApplication(), newUid(), name.trim().ifEmpty { "My launcher" }.take(40), s)
@@ -566,7 +497,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         toast("Saved \"${name.trim().ifEmpty { "My launcher" }.take(40)}\"")
     }
 
-    /** Saves screen [pageUid], as it is now, under [name]. */
     fun saveScreenSetup(pageUid: String, name: String) = viewModelScope.launch {
         val page = settings.value?.pages?.firstOrNull { it.uid == pageUid } ?: return@launch
         val label = name.trim().ifEmpty { page.name.ifBlank { "My screen" } }.take(40)
@@ -575,10 +505,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         toast("Saved \"$label\"")
     }
 
-    /**
-     * Applies a saved setup. A launcher either replaces everything ([replace]) or adds its
-     * screens; a screen is always added. Other apps' widgets come back if this phone still holds them.
-     */
     fun applySetup(setup: SavedSetup, replace: Boolean) = viewModelScope.launch {
         val app = getApplication<Application>()
         val manager = AppWidgetManager.getInstance(app)
@@ -606,14 +532,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    /** Adds screens from a saved setup, with fresh ids so a screen can be added more than once. */
     private suspend fun addSavedScreens(pages: List<LauncherPage>) {
         val have = settings.value?.pages?.size ?: 0
         val room = (PageOps.MAX_PAGES - have).coerceAtLeast(0)
         if (room == 0) return toast("You already have ${PageOps.MAX_PAGES} screens. Delete one to add more.")
         val fresh = pages.take(room).map { p ->
-            // Other apps' widgets keep their ids: an id can show on one screen only, so a second
-            // copy of the same screen leaves them out.
             val placed = PageOps.appWidgetIds(settings.value?.pages.orEmpty())
             p.copy(uid = newUid(), widgets = p.widgets.filter { it.kind != WidgetKind.APP_WIDGET || it.appWidgetId !in placed }.map { it.copy(uid = newUid(), timerEndsAt = 0L, timerLengthMs = 0L) })
         }
@@ -637,7 +560,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         cleanImages()
     }
 
-    /** A share code for a saved setup, without its personal parts, like any share code. */
     suspend fun setupShareCode(setup: SavedSetup): String? {
         val app = getApplication<Application>()
         return when (setup.kind) {
@@ -646,14 +568,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    /** Saves a drop in one write: moved frames, and optionally which widget to bring to the front. */
-    // ---- Layout undo: every move, resize and align while editing can be stepped back ----------
-
     private val layoutHistory = ArrayDeque<PageOps.LayoutStep>()
     private val _canUndoLayout = MutableStateFlow(false)
     val canUndoLayout: StateFlow<Boolean> = _canUndoLayout.asStateFlow()
 
-    /** Remembers the layout of the screen holding [uid], just before it changes. */
     private fun recordLayout(pages: List<LauncherPage>, uid: String) {
         val page = PageOps.pageOf(pages, uid) ?: return
         val step = PageOps.layoutOf(page)
@@ -668,7 +586,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _canUndoLayout.value = false
     }
 
-    /** Steps back the last widget move, resize or align. */
     fun undoLayout() = viewModelScope.launch {
         val step = layoutHistory.removeLastOrNull() ?: return@launch
         _canUndoLayout.value = layoutHistory.isNotEmpty()
@@ -684,7 +601,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    /** Starts a Quick timer of [minutes] for widget [uid], or stops it (null). The launcher runs it. */
     fun setTimer(uid: String, minutes: Int?) = viewModelScope.launch {
         val context = getApplication<Application>()
         if (minutes == null) {
@@ -698,7 +614,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         Timers.schedule(context, uid, endsAt, length)
     }
 
-    /** Adds a minute to a running Quick timer. */
     fun extendTimer(uid: String) = viewModelScope.launch {
         val widget = settings.value?.pages?.let { PageOps.findWidget(it, uid) } ?: return@launch
         val now = System.currentTimeMillis()
@@ -709,16 +624,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         Timers.schedule(getApplication(), uid, endsAt, length)
     }
 
-    /** Lines a widget up with the screen's left edge, center or right edge, making room below. */
     fun alignWidget(uid: String, mode: HorizontalAlign) = viewModelScope.launch {
         store.updatePages { pages ->
             val page = PageOps.pageOf(pages, uid) ?: return@updatePages pages
-            // Saved frames are in the screen's layout width, so align within that width.
             val area = page.layoutWidth.takeIf { it > 0f } ?: widgetAreaWidthDp
             val widget = page.widgets.first { it.uid == uid }
             recordLayout(pages, uid)
             val target = WidgetLayout.alignTo(widget.bounds, mode, area)
-            // Only widgets in the same widget area make room.
             val others = page.widgets.filter { it.uid != uid && it.board == widget.board }.associate { it.uid to it.bounds }
             PageOps.updateFrames(pages, WidgetLayout.pushDown(target, others) + (uid to target))
         }
@@ -728,7 +640,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         store.updatePages { PageOps.setRule(it, uid, rule) }
     }
 
-    /** Copies a screen right after itself and shows the copy. */
     fun duplicatePage(uid: String) = viewModelScope.launch {
         if ((settings.value?.pages?.size ?: 0) >= PageOps.MAX_PAGES) {
             toast("You can have up to ${PageOps.MAX_PAGES} screens")
@@ -740,13 +651,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _events.tryEmit(HomeEvent.ShowPage(copyUid))
     }
 
-    /** The time and Wi-Fi network that screen rules are checked against. */
     data class RuleContext(val minuteOfDay: Int, val wifi: String?)
 
     private val _ruleContext = MutableStateFlow(RuleContext(minuteNow(), null))
     val ruleContext: StateFlow<RuleContext> = _ruleContext.asStateFlow()
 
-    /** Re-checks which screens are on home, e.g. each minute and on coming back to home. */
     fun refreshRuleContext(wifiName: String?) {
         val next = RuleContext(minuteNow(), wifiName)
         if (_ruleContext.value != next) _ruleContext.value = next
@@ -757,13 +666,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         return now.get(java.util.Calendar.HOUR_OF_DAY) * 60 + now.get(java.util.Calendar.MINUTE)
     }
 
-    /** Does any screen switch on Wi-Fi? Only then is the network name worth reading. */
     val wantsWifiName: Boolean get() = settings.value?.pages?.any { it.rule.wifiEnabled } == true
 
-    /**
-     * On coming back to home: show the screen whose rule matches now, or, when the screen in view
-     * was shown by a rule that no longer matches, go back to a screen without one.
-     */
     fun applyScreenRules(wifiName: String?) {
         refreshRuleContext(wifiName)
         val pages = settings.value?.pages ?: return
@@ -778,10 +682,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    // ---- Gestures ----------------------------------------------------------------------------
-
     private val _gesturePrompt = MutableStateFlow(false)
-    /** True when a gesture needs the accessibility service, which is off. */
     val gesturePrompt: StateFlow<Boolean> = _gesturePrompt.asStateFlow()
 
     fun performGesture(action: GestureAction) {
@@ -793,7 +694,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _gesturePrompt.value = false
     }
 
-    /** "Not now": stop asking; gestures stay quiet until the service is turned on in Settings. */
     fun declineGesturePrompt() = viewModelScope.launch {
         _gesturePrompt.value = false
         store.setGesturePromptDeclined(true)
@@ -802,8 +702,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun setSwipeDown(action: GestureAction) = viewModelScope.launch { store.setSwipeDown(action) }
     fun setSwipeUp(action: GestureAction) = viewModelScope.launch { store.setSwipeUp(action) }
     fun setDoubleTap(action: GestureAction) = viewModelScope.launch { store.setDoubleTap(action) }
-
-    // ---- Backup ------------------------------------------------------------------------------
 
     fun exportBackup(uri: Uri) = viewModelScope.launch {
         val s = settings.value ?: return@launch
@@ -815,9 +713,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         toast(if (ok) "Layout backed up" else "Couldn't save the backup")
     }
 
-    // ---- Share codes ---------------------------------------------------------------------------
-
-    /** A share code being shown as QR codes: the code, a title, and what it is ("launcher" or "screen"). */
     data class ShareSheet(val code: String, val title: String, val what: String)
 
     private val _shareSheet = MutableStateFlow<ShareSheet?>(null)
@@ -831,14 +726,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _shareSheet.value = null
     }
 
-    /** A share code for the whole launcher: settings and screens, with nothing personal in it. */
     fun launcherShareCode(): String? = settings.value?.let { ShareCode.launcherCode(it, slotLookup) }
 
-    /** A share code for one screen. */
     fun screenShareCode(pageUid: String): String? =
         settings.value?.pages?.firstOrNull { it.uid == pageUid }?.let { ShareCode.screenCode(it, slotLookup) }
 
-    /** Names other apps' widgets for share codes: provider component and a label like "Spotify · Now playing". */
     private val slotLookup = ShareCode.SlotLookup { id ->
         val app = getApplication<Application>()
         val info = runCatching { AppWidgetManager.getInstance(app).getAppWidgetInfo(id) }.getOrNull() ?: return@SlotLookup null
@@ -849,20 +741,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         info.provider.flattenToString() to label
     }
 
-    // ---- Widget placeholders from share codes ----
-
-    /** The placeholder being set up: the next app widget added takes its place. */
     private var slotToFill: String? = null
 
-    /** Starts setting up placeholder [uid]; the activity then runs Android's usual add flow. */
     fun fillSlot(uid: String) {
         slotToFill = uid
     }
 
-    /** Reads a pasted code, matching its apps to the ones on this phone. */
     fun readShareCode(text: String): ShareCode.Shared? {
         val apps = allApps.value
-        // Prefer the main profile's copy of an app over a work profile's.
         val byComponent = apps.sortedBy { it.isPrimaryUser }.associateBy { ShareCode.portableKey(it.key) }
         val byPackage = apps.sortedBy { it.isPrimaryUser }.associateBy { it.packageName }
         return ShareCode.read(text) { ref ->
@@ -870,7 +756,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    /** Replaces the launcher with a shared one, keeping this phone's private lists. */
     fun applySharedLauncher(shared: LauncherSettings) = viewModelScope.launch {
         val mine = settings.value ?: return@launch
         exitEdit()
@@ -888,7 +773,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         toast("Launcher imported")
     }
 
-    /** Adds shared screens after the current one, as many as there's room for. */
     fun addSharedScreens(pages: List<LauncherPage>) = viewModelScope.launch {
         val have = settings.value?.pages?.size ?: 0
         val room = (PageOps.MAX_PAGES - have).coerceAtLeast(0)
@@ -906,13 +790,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         fresh.firstOrNull()?.let { _events.tryEmit(HomeEvent.ShowPage(it.uid)) }
     }
 
-    /** A copy with new ids for the screen and its widgets, so it never clashes with one already here. */
     private fun freshCopy(page: LauncherPage): LauncherPage =
         page.copy(uid = newUid(), widgets = page.widgets.map { it.copy(uid = newUid(), timerEndsAt = 0L, timerLengthMs = 0L) })
 
-    // ---- Screens from app groups --------------------------------------------------------------
-
-    /** Every app's declared category (games, social, news...), read from the system. */
     suspend fun appCategories(): Map<String, Int> = withContext(Dispatchers.IO) {
         val pm = getApplication<Application>().packageManager
         allApps.value.map { it.packageName }.distinct().associateWith { pkg ->
@@ -920,7 +800,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    /** Makes one screen per group, each listing just that group's apps, and shows the first. */
     fun createGroupScreens(groups: List<AppGroup>) = viewModelScope.launch {
         val have = settings.value?.pages?.size ?: 0
         val take = groups.take((PageOps.MAX_PAGES - have).coerceAtLeast(0))
@@ -934,10 +813,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _events.tryEmit(HomeEvent.ShowPage(pages.first().uid))
     }
 
-    /**
-     * Restores a backup. Other apps' widgets only come back if this phone still holds them (for
-     * example, restoring an older backup on the same phone); the rest are left out.
-     */
     fun importBackup(uri: Uri) = viewModelScope.launch {
         val app = getApplication<Application>()
         val restored = withContext(Dispatchers.IO) {
@@ -958,7 +833,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             )
         }
         exitEdit()
-        // A restore replaces everything: an older Undo can't apply to it, and timers don't carry over.
         finalizeUndo()
         val clean = pages.map { p -> p.copy(widgets = p.widgets.map { it.copy(timerEndsAt = 0L, timerLengthMs = 0L) }) }
         store.restore(restored.copy(pages = clean))
@@ -975,9 +849,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         store.updatePages { PageOps.setIcon(it, uid, icon) }
     }
 
-    /** The returned job completes once the widget is saved to disk. */
     fun addAppWidget(appWidgetId: Int, widthDp: Float, heightDp: Float, pageUid: String?): Job {
-        // Setting up a placeholder: the widget takes its place, size and area.
         val slot = slotToFill
         slotToFill = null
         if (slot != null && settings.value?.pages.orEmpty().any { p -> p.widgets.any { it.uid == slot && it.kind == WidgetKind.WIDGET_SLOT } }) {
@@ -1006,10 +878,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             store.updatePages { pages ->
                 val screenArea = widgetAreaWidthDp
                 val target = pages.firstOrNull { it.uid == pageUid } ?: pages.firstOrNull()
-                // Work in the screen's saved layout width; a screen new to widgets takes today's width.
                 val area = target?.layoutWidth?.takeIf { it > 0f } ?: screenArea
                 val k = area / screenArea
-                // A widget area that no longer exists falls back to the top one.
                 val area0 = board.takeIf { b -> target?.boards?.any { it.uid == b } == true } ?: ""
                 val existing = target?.widgets.orEmpty().filter { it.board == area0 }.map { it.bounds }
                 val frame = WidgetGeometry.placeNew(existing, widthDp * k, heightDp, area)
@@ -1033,10 +903,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         store.updatePages { PageOps.updateWidget(it, uid) { w -> w.copy(text = spec) } }
     }
 
-    // ---- Screens -----------------------------------------------------------------------------
-
-    /** Adds an empty screen after [after] (the current screen by default) and swipes to it. */
-    /** The screen just added, whose options open once it's in view. */
     private var sheetForNewPage: String? = null
 
     fun addPage(after: String? = _currentPage.value) {
@@ -1054,7 +920,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    /** Removes a screen, with Undo. Its app widget ids are freed once Undo has passed. */
     fun deletePage(uid: String) = viewModelScope.launch {
         _pageSheetOpen.value = false
         _selectedWidget.value = null
@@ -1085,7 +950,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         store.updatePages { PageOps.setApps(it, uid, mode) }
     }
 
-    /** Empties a screen's app list (folders too), leaving a widgets-only custom screen. Undoable. */
     fun clearPageApps(uid: String) = viewModelScope.launch {
         var previous: LauncherPage? = null
         store.updatePages { pages ->
@@ -1098,7 +962,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         })
     }
 
-    /** Saves a screen's custom set, keeping any apps that aren't listed right now. */
     fun setPageApps(uid: String, keys: List<String>) = viewModelScope.launch {
         val listed = repo.apps.value.map { it.key }.toSet()
         store.updatePages { pages ->
@@ -1115,21 +978,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         store.updatePages { PageOps.removeApp(it, uid, app.key) }
     }
 
-    // ---- Apps --------------------------------------------------------------------------------
-
     suspend fun shortcuts(app: AppEntry): List<ShortcutInfo> = repo.shortcuts(app)
 
     fun cachedShortcuts(app: AppEntry): List<ShortcutInfo>? = repo.cachedShortcuts(app)
 
-    // ---- App lock ----------------------------------------------------------------------------
-
-    /** An app that needs the fingerprint or screen lock before it opens, and what to run after. */
     class UnlockRequest(val label: String, val onUnlocked: () -> Unit)
 
     private val _unlockRequests = MutableSharedFlow<UnlockRequest>(extraBufferCapacity = 1)
     val unlockRequests: SharedFlow<UnlockRequest> = _unlockRequests.asSharedFlow()
 
-    /** Runs [open] now, or after unlocking if [app] is locked. */
     private fun guarded(app: AppEntry, open: () -> Unit) {
         if (app.key in (settings.value?.lockedApps ?: emptySet())) {
             _unlockRequests.tryEmit(UnlockRequest(app.label, open))
@@ -1182,12 +1039,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         store.togglePin(app.key, available, shortcutId)
     }
 
-    /** Saves a dragged order: for a screen's own apps, or as the global custom order. */
     fun saveOrder(pageUid: String?, keys: List<String>) {
         if (pageUid == null) viewModelScope.launch { store.applyCustomOrder(keys) } else setPageApps(pageUid, keys)
     }
-
-    // ---- Settings ----------------------------------------------------------------------------
 
     fun setQuickActionCount(count: Int) = viewModelScope.launch { store.setQuickActionCount(count) }
     fun setSortMode(mode: SortMode) = viewModelScope.launch { store.setSortMode(mode) }
@@ -1202,7 +1056,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun setTimerEdge(on: Boolean) = viewModelScope.launch { store.setTimerEdge(on) }
     fun setTimeOfDaySky(on: Boolean) = viewModelScope.launch { store.setTimeOfDaySky(on) }
 
-    /** Gives a screen its own grid look, or (null) makes it follow the launcher's settings. */
     fun setPageLook(uid: String, look: app.gridlauncher.data.PageLook?) = viewModelScope.launch {
         store.updatePages { PageOps.setLook(it, uid, look) }
     }
@@ -1219,9 +1072,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun setIconPack(pkg: String) = viewModelScope.launch { store.setIconPack(pkg) }
     fun setMonitorAlerts(value: Boolean) = viewModelScope.launch { store.setMonitorAlerts(value) }
 
-    // ---- Folders -----------------------------------------------------------------------------
-
-    /** Starts a folder holding [app], in its place on custom screen [pageUid]. */
     fun newFolder(pageUid: String, app: AppEntry) = viewModelScope.launch {
         store.updatePages { PageOps.createFolder(it, pageUid, newUid(), "Folder", listOf(app.key)) }
         toast("Folder made. Long-press other apps to add them.")

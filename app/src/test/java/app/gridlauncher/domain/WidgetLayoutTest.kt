@@ -15,7 +15,7 @@ class WidgetLayoutTest {
         assertEquals(120f, centered.bounds.x)
         assertEquals(area / 2, centered.guideX)
         assertNull(centered.guideY)
-        assertEquals(40f, centered.bounds.y) // No guide on Y: falls back to the grid.
+        assertEquals(40f, centered.bounds.y)
         val right = WidgetLayout.align(WidgetBounds(236f, 0f, 140f, 80f), area, emptyList(), snapGrid = true)
         assertEquals(240f, right.bounds.x)
         assertEquals(area, right.guideX)
@@ -64,13 +64,11 @@ class WidgetLayoutTest {
 
     @Test
     fun overlapsTheMoveDoesntReachAreLeftAlone() {
-        // A clock deliberately laid over a photo, far from the widget being moved.
         val others = mapOf(
             "photo" to WidgetBounds(0f, 400f, 300f, 200f),
             "clock" to WidgetBounds(20f, 420f, 200f, 80f),
         )
         assertEquals(emptyMap<String, WidgetBounds>(), WidgetLayout.pushDown(WidgetBounds(0f, 0f, 100f, 100f), others))
-        // Dropping onto the photo pushes it, and the clock it then lands on moves with it.
         val moved = WidgetLayout.pushDown(WidgetBounds(0f, 380f, 300f, 60f), others)
         assertEquals(setOf("photo", "clock"), moved.keys)
         assertFalse(WidgetLayout.intersects(moved.getValue("photo"), moved.getValue("clock")))

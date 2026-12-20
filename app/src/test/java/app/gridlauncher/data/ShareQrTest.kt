@@ -15,7 +15,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ShareQrTest {
-    /** A busy launcher: 8 screens, each with 24 apps, a folder and a few widgets. */
     private fun bigLauncher(): LauncherSettings {
         val b = WidgetBounds(0f, 0f, 160f, 100f)
         val pages = (1..8).map { p ->
@@ -36,7 +35,6 @@ class ShareQrTest {
         return LauncherSettings(pages = pages)
     }
 
-    /** Draws [text] as a QR code (as the app does: level Q) and reads it back with a QR reader. */
     private fun roundTrip(text: String): String {
         val m = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, 0, 0, mapOf(EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M, EncodeHintType.MARGIN to 4))
         val scale = 4
@@ -54,7 +52,6 @@ class ShareQrTest {
         assertTrue(parts.size in 2..4)
         assertTrue(parts.all { it.length <= ShareQr.PART_SIZE })
         val assembler = ShareQr.Assembler()
-        // Scanned out of order, one twice.
         val scans = (parts.reversed() + parts.first()).map(::roundTrip)
         var result: ShareQr.Progress = ShareQr.Progress.NotACode
         for (s in scans) {
@@ -63,7 +60,6 @@ class ShareQrTest {
         }
         val assembled = (result as ShareQr.Progress.Complete).code
         assertEquals(ShareCode.forQr(code), assembled)
-        // The reassembled QR form opens just like the text form.
         val local: (String) -> String? = { "$it#0" }
         assertEquals(ShareCode.read(code, local), ShareCode.read(assembled, local))
     }
@@ -92,7 +88,6 @@ class ShareQrTest {
 
     @Test
     fun base45MatchesTheStandard() {
-        // The examples from RFC 9285.
         assertEquals("BB8", Base45.encode("AB".toByteArray()))
         assertEquals("%69 VD92EX0", Base45.encode("Hello!!".toByteArray()))
         assertEquals("UJCLQE7W581", Base45.encode("base-45".toByteArray()))

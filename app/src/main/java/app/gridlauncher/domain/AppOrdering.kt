@@ -12,9 +12,7 @@ enum class SortMode {
     }
 }
 
-/** Ordering rules for the app grid. Pure Kotlin so it can be unit tested on the JVM. */
 object AppOrdering {
-
     fun defaultCollator(): Comparator<String> {
         val collator = Collator.getInstance().apply { strength = Collator.PRIMARY }
         return Comparator { a, b -> collator.compare(a, b) }
@@ -38,7 +36,6 @@ object AppOrdering {
             SortMode.CUSTOM -> {
                 val position = HashMap<String, Int>(customOrder.size)
                 customOrder.forEachIndexed { index, k -> position.putIfAbsent(k, index) }
-                // Apps the user has not placed yet (new installs) go to the end, A to Z.
                 items.sortedWith(
                     compareBy<T> { position[key(it)] ?: Int.MAX_VALUE }.then(alphabetical),
                 )

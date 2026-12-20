@@ -98,7 +98,6 @@ import kotlin.math.roundToInt
 
 private val Charge = Color(0xFF8FD6A8)
 
-/** The shared card: a dark surface that opens edit mode on long-press. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SmartCard(
@@ -126,15 +125,12 @@ private fun CardLabel(text: String) {
     Text(text.uppercase(), fontSize = 10.sp, letterSpacing = 0.12.em, color = Palette.Muted, maxLines = 1)
 }
 
-// ---- Battery ----------------------------------------------------------------------------------
-
 private class BatteryState(val percent: Int, val charging: Boolean, val temperatureC: Float?)
 
 @Composable
 fun BatteryWidget(interactive: Boolean, onLongPress: () -> Unit) {
     val context = LocalContext.current
     var state by remember { mutableStateOf<BatteryState?>(null) }
-    // Listen only while the home screen is visible; the sticky broadcast catches up on return.
     LifecycleStartEffect(context) {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(c: Context, intent: Intent) {
@@ -149,7 +145,6 @@ fun BatteryWidget(interactive: Boolean, onLongPress: () -> Unit) {
                 )
             }
         }
-        // The battery broadcast is sticky, so registering delivers the current state at once.
         ContextCompat.registerReceiver(context, receiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
         onStopOrDispose { runCatching { context.unregisterReceiver(receiver) } }
     }
@@ -195,8 +190,6 @@ fun BatteryWidget(interactive: Boolean, onLongPress: () -> Unit) {
         }
     }
 }
-
-// ---- Quick controls ---------------------------------------------------------------------------
 
 @Composable
 fun ControlsWidget(interactive: Boolean, onLongPress: () -> Unit) {
@@ -274,8 +267,6 @@ private fun ControlButton(label: String, icon: ImageVector, active: Boolean = fa
     }
 }
 
-// ---- Up next (calendar) -----------------------------------------------------------------------
-
 private class AgendaEvent(
     val id: Long,
     val title: String,
@@ -283,12 +274,10 @@ private class AgendaEvent(
     val end: Long,
     val allDay: Boolean,
     val color: Int,
-    /** Local calendar days (Julian day numbers) the event covers; what all-day events go by. */
     val startDay: Int,
     val endDay: Int,
 )
 
-/** Today's Julian day number, the same scale as CalendarContract's START_DAY and END_DAY. */
 private fun todayJulian(): Int = java.time.LocalDate.now().getLong(java.time.temporal.JulianFields.JULIAN_DAY).toInt()
 
 private fun readAgenda(context: Context, now: Long): List<AgendaEvent> {
@@ -324,8 +313,6 @@ private fun readAgenda(context: Context, now: Long): List<AgendaEvent> {
                 val allDay = c.getInt(4) == 1
                 val startDay = c.getInt(6)
                 val endDay = c.getInt(7)
-                // All-day events are stored at UTC midnight, so they're judged by local day number;
-                // timed events by the clock. Either way: still to come, and no later than tomorrow.
                 val keep = if (allDay) endDay >= today && startDay <= today + 1 else end > now && begin < endOfTomorrow
                 if (!keep) continue
                 result += AgendaEvent(
@@ -341,7 +328,6 @@ private fun readAgenda(context: Context, now: Long): List<AgendaEvent> {
             }
         }
     }
-    // Timed events first in time order; all-day events after them for the same day.
     return result.sortedWith(compareBy({ it.allDay }, { it.begin })).take(6)
 }
 
@@ -352,7 +338,6 @@ fun AgendaWidget(interactive: Boolean, onLongPress: () -> Unit) {
     var allowed by remember { mutableStateOf(granted()) }
     var events by remember { mutableStateOf<List<AgendaEvent>?>(null) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    // After "Don't allow" twice, Android stops showing the prompt; then the button opens settings.
     var blocked by remember { mutableStateOf(false) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         allowed = granted
@@ -454,12 +439,6 @@ private fun AgendaRow(e: AgendaEvent, now: Long, interactive: Boolean) {
     }
 }
 
-// ---- Quick timer ------------------------------------------------------------------------------
-
-/**
- * One-tap timers, run by the launcher itself: tap a length to start, and the widget counts down
- * with +1 min and Stop. A notification counts down too, and rings at zero.
- */
 @Composable
 fun TimerWidget(
     interactive: Boolean,
@@ -474,7 +453,6 @@ fun TimerWidget(
     val context = LocalContext.current
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    // Tick once a second while a countdown is showing and the home screen is visible.
     LaunchedEffect(endsAt, lifecycle) {
         if (endsAt <= 0L) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -485,13 +463,11 @@ fun TimerWidget(
             }
         }
     }
-    // Without notification permission the timer still runs, but can't ring: ask on first use.
     val askNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (!granted) onMessage("Timers will count down here, but can't ring without notifications")
     }
     fun start(minutes: Int?) {
         if (minutes == null) {
-            // Any other length: the clock app's own timer screen.
             if (!context.startSafely(Intent(AlarmClock.ACTION_SET_TIMER))) onMessage("No clock app can set timers")
             return
         }
@@ -530,7 +506,6 @@ fun TimerWidget(
     }
 }
 
-/** How long "Time's up" stays on the widget after a timer ends. */
 private const val DONE_SHOWN_MS = 60_000L
 
 @Composable
@@ -615,8 +590,6 @@ private fun TimerChip(text: String, modifier: Modifier, enabled: Boolean, label:
     }
 }
 
-// ---- Quick note -------------------------------------------------------------------------------
-
 @Composable
 fun NoteWidget(text: String, interactive: Boolean, onLongPress: () -> Unit, onEdit: () -> Unit) {
     SmartCard(interactive, onLongPress, onClick = onEdit) {
@@ -636,7 +609,6 @@ fun NoteWidget(text: String, interactive: Boolean, onLongPress: () -> Unit, onEd
 fun NoteEditorSheet(initial: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
     var text by rememberSaveable { mutableStateOf(initial) }
     ModalBottomSheet(
-        // Swiping the sheet away or pressing Back keeps the note; only Cancel throws edits away.
         onDismissRequest = { if (text != initial) onSave(text.trimEnd()) else onDismiss() },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
@@ -668,9 +640,6 @@ fun NoteEditorSheet(initial: String, onDismiss: () -> Unit, onSave: (String) -> 
     }
 }
 
-// ---- Day progress -----------------------------------------------------------------------------
-
-/** How far through the current day, week, month and year [now] is, from 0 to 1. */
 internal fun progressOf(now: Calendar): List<Pair<String, Float>> {
     fun span(start: Calendar, field: Int): Float {
         val end = (start.clone() as Calendar).apply { add(field, 1) }

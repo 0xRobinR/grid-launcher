@@ -11,7 +11,7 @@ class ProgressTest {
     fun noonOnTheFirstOfJanuary() {
         val now = Calendar.getInstance(TimeZone.getTimeZone("UTC"), Locale.UK).apply {
             clear()
-            set(2026, Calendar.JANUARY, 1, 12, 0, 0) // A Thursday; weeks start on Monday in the UK.
+            set(2026, Calendar.JANUARY, 1, 12, 0, 0)
         }
         val p = progressOf(now).toMap()
         assertEquals(0.5f, p.getValue("Day"), 0.0001f)

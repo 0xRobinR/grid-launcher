@@ -2,19 +2,11 @@ package app.gridlauncher.data
 
 import android.content.pm.ApplicationInfo
 
-/** A suggested screen: a set of apps that belong together, by type or by publisher. */
 data class AppGroup(val id: String, val title: String, val icon: String, val apps: List<AppEntry>)
 
-/**
- * Sorts apps into groups for "Make screens from app groups". Types come from the category each
- * app declares, helped by its name and package for the ones Android has no category for (such as
- * finance and shopping). Publishers come from the package name's owner, like com.google.
- */
 object AppGroups {
     private class Type(val id: String, val title: String, val icon: String, val category: Int?, val words: List<String>)
 
-    // Checked in order: the first that matches wins. Word matches come first, as an app's own
-    // category is often missing or too broad.
     private val TYPES = listOf(
         Type("finance", "Finance", "wallet", null, listOf("bank", "finance", "wallet", "money", "invest", "trading", "trade", "stock", "crypto", "upi", "paytm", "phonepe", "gpay", "paypal", "zerodha", "groww", "broker", "credit", "loan", "tax")),
         Type("shopping", "Shopping", "cart", null, listOf("shop", "cart", "amazon", "flipkart", "myntra", "ebay", "meesho", "ajio", "etsy", "aliexpress", "grocery", "blinkit", "zepto", "instamart", "bigbasket")),
@@ -30,20 +22,14 @@ object AppGroups {
         Type("work", "Work & productivity", "work", ApplicationInfo.CATEGORY_PRODUCTIVITY, listOf("docs", "sheets", "slides", "office", "drive", "notes", "notion", "calendar", "todo", "task", "zoom", "teams", "meet")),
     )
 
-    /** Package owners shown by a nicer name than the one in their package. */
     private val PUBLISHER_NAMES = mapOf(
         "google" to "Google", "microsoft" to "Microsoft", "samsung" to "Samsung", "sec" to "Samsung",
         "adobe" to "Adobe", "amazon" to "Amazon", "facebook" to "Meta", "instagram" to "Meta", "whatsapp" to "Meta",
         "android" to "Android", "mozilla" to "Mozilla", "spotify" to "Spotify", "netflix" to "Netflix",
     )
 
-    /** Owners too generic to make a useful publisher screen. */
     private val SKIP_OWNERS = setOf("android", "app", "apps", "mobile", "example")
 
-    /**
-     * Groups by type. [category] gives an app's declared category for a package, or null when it
-     * declares none. Each app lands in one type at most; types with fewer than [min] apps are left out.
-     */
     fun byType(apps: List<AppEntry>, category: (String) -> Int?, min: Int = 2): List<AppGroup> {
         val buckets = linkedMapOf<String, MutableList<AppEntry>>()
         apps.forEach { app ->
@@ -60,7 +46,6 @@ object AppGroups {
         }
     }
 
-    /** Groups by publisher: apps whose packages share an owner, like com.google, with at least [min] apps. */
     fun byPublisher(apps: List<AppEntry>, min: Int = 3): List<AppGroup> =
         apps.groupBy { owner(it.packageName) }
             .filterKeys { it != null }
@@ -70,7 +55,6 @@ object AppGroups {
             }
             .sortedWith(compareByDescending<AppGroup> { it.apps.size }.thenBy { it.title })
 
-    /** The owner part of a package name: "google" in com.google.android.gm. */
     fun owner(packageName: String): String? {
         val parts = packageName.split('.')
         if (parts.size < 2) return null

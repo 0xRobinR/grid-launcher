@@ -7,23 +7,16 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
 
-/** A setup saved on this phone: the whole launcher, or one screen, under a name. */
 data class SavedSetup(
     val id: String,
     val name: String,
     val kind: Kind,
     val savedAt: Long,
-    /** How many screens it holds. */
     val screens: Int,
 ) {
     enum class Kind { LAUNCHER, SCREEN }
 }
 
-/**
- * Saved setups, one small JSON file each in the app's own files. Unlike share codes they're
- * complete: a launcher setup keeps hidden and locked apps, usage, photos and other apps'
- * widgets, as it never leaves the phone.
- */
 object SetupStore {
     private const val TAG = "SetupStore"
     private const val DIR = "setups"
@@ -59,18 +52,15 @@ object SetupStore {
                 .put("savedAt", System.currentTimeMillis())
                 .put("screens", screens)
                 .put("data", data)
-            // Written aside, then moved into place, so a crash can't leave half a file.
             val tmp = File(dir(context), "$id.tmp")
             tmp.writeText(o.toString())
             tmp.renameTo(File(dir(context), "$id.json"))
         }
 
-    /** A saved launcher's settings, or null. */
     suspend fun readLauncher(context: Context, id: String): LauncherSettings? = withContext(Dispatchers.IO) {
         data(context, id)?.let(Backup::decode)
     }
 
-    /** A saved screen, or null. */
     suspend fun readScreen(context: Context, id: String): LauncherPage? = withContext(Dispatchers.IO) {
         data(context, id)?.let { Codec.decodePages(it).firstOrNull() }
     }
@@ -90,11 +80,9 @@ object SetupStore {
 
     suspend fun delete(context: Context, id: String) = withContext(Dispatchers.IO) { File(dir(context), "$id.json").delete() }
 
-    /** Photo files that saved setups still show, so cleaning up never deletes them. */
     suspend fun photosInUse(context: Context): Set<String> =
         widgetsInSetups(context).mapNotNull { it.image.takeIf(String::isNotEmpty) }.toSet()
 
-    /** Other apps' widget ids that saved setups still hold, so they stay set up for when one is applied. */
     suspend fun widgetIdsInUse(context: Context): Set<Int> =
         widgetsInSetups(context).filter { it.kind == WidgetKind.APP_WIDGET }.map { it.appWidgetId }.toSet()
 

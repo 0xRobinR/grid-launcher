@@ -53,18 +53,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class MainActivity : FragmentActivity(), WidgetRequests {
-
     private val vm: LauncherViewModel by viewModels()
     private lateinit var widgets: WidgetController
     private val host get() = launcherApp.widgetHost
 
     private val pendingPrefs by lazy { getSharedPreferences("pending_widget", MODE_PRIVATE) }
 
-    /**
-     * A widget id waiting for the bind permission dialog or its configuration screen. Kept on disk,
-     * not in the saved-state bundle, so it survives the process being killed while that screen is
-     * open, and it is cleared only after the widget is saved, so orphan cleanup never removes it.
-     */
     private var pendingWidgetId: Int
         get() = pendingPrefs.getInt(KEY_PENDING, NO_ID)
         set(value) {
@@ -90,14 +84,10 @@ class MainActivity : FragmentActivity(), WidgetRequests {
         super.onCreate(savedInstanceState)
         widgets = WidgetController(this, host, this)
 
-        // Free widget ids left over from a widget that never finished being added.
         lifecycleScope.launch {
             val settings = vm.settings.filterNotNull().first()
-            // Read the pending id after the settings: an id is cleared only once its widget is saved.
             val pending = pendingWidgetId
             val placed = PageOps.appWidgetIds(settings.pages)
-            // Keep ids a pending Undo may still bring back, too.
-            // And ids saved setups hold, so applying one brings its widgets back.
             val saved = app.gridlauncher.data.SetupStore.widgetIdsInUse(this@MainActivity)
             val keep = placed + vm.heldWidgetIds + saved + (if (pending == NO_ID) emptySet() else setOf(pending))
             widgets.deleteOrphans(keep)
@@ -105,7 +95,6 @@ class MainActivity : FragmentActivity(), WidgetRequests {
 
         setContent { LauncherRoot(vm, widgets) }
 
-        // Locked apps open only after the fingerprint (or the phone's screen lock).
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 vm.unlockRequests.collect(::unlock)
@@ -116,13 +105,11 @@ class MainActivity : FragmentActivity(), WidgetRequests {
     override fun onStart() {
         super.onStart()
         runCatching { host.startListening() }.onFailure { Log.w(TAG, "Widget host failed to start", it) }
-        // Screens with a time or Wi-Fi rule are hidden outside it: check them on every return.
         vm.refreshRuleContext(currentWifiName(this))
     }
 
     override fun onStop() {
         super.onStop()
-        // Another app is now in front, so the next Home press is a return, not a second press.
         wasFocusedBeforeIntent = false
         runCatching { host.stopListening() }
     }
@@ -134,12 +121,9 @@ class MainActivity : FragmentActivity(), WidgetRequests {
 
     override fun onRestart() {
         super.onRestart()
-        // Back on home from another app or from a locked screen: let screen rules pick the screen.
         vm.applyScreenRules(currentWifiName(this))
     }
 
-
-    /** Whether the launcher window had focus, i.e. was in front, just before the last pause. */
     private var wasFocusedBeforeIntent = false
 
     override fun onPause() {
@@ -176,7 +160,6 @@ class MainActivity : FragmentActivity(), WidgetRequests {
         )
     }
 
-    /** Blurs the wallpaper behind the window, on phones that support cross-window blur. */
     fun applyWallpaperBlur(on: Boolean) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
         val supported = getSystemService(WindowManager::class.java)?.isCrossWindowBlurEnabled == true
@@ -188,8 +171,6 @@ class MainActivity : FragmentActivity(), WidgetRequests {
         }
         window.attributes = window.attributes.apply { blurBehindRadius = radius }
     }
-
-    // ---- Adding app widgets ------------------------------------------------------------------
 
     override fun requestAdd(info: AppWidgetProviderInfo) {
         val id = runCatching { host.allocateAppWidgetId() }.getOrElse {
@@ -230,7 +211,6 @@ class MainActivity : FragmentActivity(), WidgetRequests {
             try {
                 host.startAppWidgetConfigureActivityForResult(this, id, 0, REQUEST_CONFIGURE, null)
             } catch (e: Exception) {
-                // ActivityNotFoundException or SecurityException from the provider's activity.
                 Log.w(TAG, "Widget configuration failed to start", e)
                 pendingWidgetId = NO_ID
                 widgets.delete(id)
@@ -302,12 +282,10 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: WidgetController) {
         accent = loaded?.accentColor ?: LauncherSettings.DEFAULT_ACCENT,
         widgetCorner = loaded?.widgetCorner ?: 22f,
     ) {
-        // A home screen never closes on Back: Back leaves sub-screens and edit mode only.
         BackHandler(enabled = true) {
             when {
                 screen != Screen.HOME -> vm.back()
                 editing -> vm.exitEdit()
-                // On home, Back returns to the first screen and its top, like Home does.
                 else -> vm.goToFirstScreen()
             }
         }
@@ -329,7 +307,6 @@ private fun LauncherRoot(vm: LauncherViewModel, widgets: WidgetController) {
                 Screen.GROUPS -> app.gridlauncher.ui.settings.GroupScreensScreen(vm, loaded)
                 Screen.SETUPS -> app.gridlauncher.ui.settings.SetupsScreen(vm)
             }
-            // A share code as QR codes, over whichever screen asked for it.
             val sheet by vm.shareSheet.collectAsStateWithLifecycle()
             sheet?.let { app.gridlauncher.ui.share.ShareCodeSheet(it.code, it.title, it.what, vm::closeShareCode) }
         }

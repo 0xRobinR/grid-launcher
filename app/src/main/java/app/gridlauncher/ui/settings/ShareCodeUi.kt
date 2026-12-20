@@ -35,7 +35,6 @@ import app.gridlauncher.data.ShareCode
 import app.gridlauncher.ui.LauncherViewModel
 import app.gridlauncher.ui.theme.Palette
 
-/** Copies a share code and opens the share sheet for it, with a line saying how to use it. */
 fun shareCode(context: Context, code: String, what: String) {
     context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Grid Launcher $what", code))
     val text = "My Grid Launcher $what. In Grid Launcher, open Settings › Import a shared code and paste this:\n\n$code"
@@ -43,11 +42,6 @@ fun shareCode(context: Context, code: String, what: String) {
     runCatching { context.startActivity(Intent.createChooser(send, "Share $what").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
-/**
- * Import a share code: scan its QR code (or series of codes) with the camera, read them from a
- * screenshot, or paste the text. It shows what the code holds; nothing changes until a button is
- * tapped.
- */
 @Composable
 fun ImportCodeDialog(vm: LauncherViewModel, onDismiss: () -> Unit) {
     val context = LocalContext.current
@@ -58,7 +52,6 @@ fun ImportCodeDialog(vm: LauncherViewModel, onDismiss: () -> Unit) {
     val assembler = remember { app.gridlauncher.data.ShareQr.Assembler() }
     val shared = remember(text) { if (text.isBlank()) null else vm.readShareCode(text) }
 
-    /** Feeds scanned texts in; a whole code shows its preview, a part says how many remain. */
     fun take(found: List<String>) {
         if (found.isEmpty()) {
             progress = "No code found there. Try again, closer and in good light."
@@ -81,7 +74,6 @@ fun ImportCodeDialog(vm: LauncherViewModel, onDismiss: () -> Unit) {
         }
     }
 
-    // Without the camera permission: Google's scanner, one frame per scan, with no permission needed.
     fun scanWithGoogle() {
         val options = com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions.Builder()
             .setBarcodeFormats(com.google.mlkit.vision.barcode.common.Barcode.FORMAT_QR_CODE)
@@ -92,7 +84,6 @@ fun ImportCodeDialog(vm: LauncherViewModel, onDismiss: () -> Unit) {
             .addOnFailureListener { progress = "The scanner isn't available. Use From a screenshot instead." }
     }
 
-    // The live scanner reads every frame of a live code in one go (it needs the camera, asked once).
     var scanningLive by remember { mutableStateOf(false) }
     val askCamera = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) scanningLive = true else scanWithGoogle()
@@ -110,7 +101,6 @@ fun ImportCodeDialog(vm: LauncherViewModel, onDismiss: () -> Unit) {
             onDismiss = { scanningLive = false },
         )
     }
-
 
     val pickImage = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -206,7 +196,6 @@ private fun ImportOption(title: String, hint: String, icon: androidx.compose.ui.
     }
 }
 
-/** A line about widgets from other apps waiting to be added, or nothing. */
 private fun slotNote(pages: List<app.gridlauncher.data.LauncherPage>): String {
     val n = pages.sumOf { p -> p.widgets.count { it.kind == app.gridlauncher.data.WidgetKind.WIDGET_SLOT } }
     return when (n) {

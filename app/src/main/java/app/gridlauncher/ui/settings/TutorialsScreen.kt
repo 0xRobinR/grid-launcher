@@ -47,7 +47,6 @@ import app.gridlauncher.ui.Screen
 import app.gridlauncher.ui.components.ScreenHeader
 import app.gridlauncher.ui.theme.Palette
 
-/** One lesson: a looping drawing, a title and a sentence or two. */
 private class Lesson(val art: Art, val title: String, val body: String)
 
 private enum class Art { QUICK_ACTIONS, APP_MENU, EDIT_MODE, MOVE_RESIZE, MAKE_ROOM, UNDO, SCREENS, ADD_SCREEN, AUTO_SCREEN, TEXT_LABEL, FOLDERS, GESTURES, BOARD, SHARE, SCAN, LIVE }
@@ -71,11 +70,9 @@ private val LESSONS = listOf(
     Lesson(Art.GESTURES, "Gestures", "Swipe down for notifications, swipe up past the apps to lock, double-tap empty space to lock. Choose each in Settings."),
 )
 
-/** Every tutorial on one page, each with a small looping drawing of the gesture. */
 @Composable
 fun TutorialsScreen(vm: LauncherViewModel) {
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    // One clock drives every drawing, so they loop together without a timer each.
     val loop = rememberInfiniteTransition(label = "tutorials")
     val t by loop.animateFloat(0f, 1f, infiniteRepeatable(tween(2800, easing = LinearEasing), RepeatMode.Restart), label = "t")
     Column(Modifier.fillMaxSize()) {
@@ -117,7 +114,6 @@ private fun LessonCard(lesson: Lesson, time: () -> Float) {
             .background(Palette.Surface)
             .border(1.dp, Palette.Line, RoundedCornerShape(22.dp)),
     ) {
-        // Read the clock while drawing only, so the list doesn't recompose on every frame.
         Canvas(
             Modifier
                 .fillMaxWidth()
@@ -132,11 +128,9 @@ private fun LessonCard(lesson: Lesson, time: () -> Float) {
     }
 }
 
-/** Shapes inside the drawings: a step lighter than the phone, so they read clearly. */
 private val El = Color(0xFF2C3138)
 private val ElLight = Color(0xFF353B43)
 
-/** A small styled code: round dots, three rounded eyes and the mark in the middle, inside a white tile. */
 private fun DrawScope.miniCode(p: Phone, x: Float, y: Float, w: Float, salt: Int, alpha: Float = 1f) {
     if (alpha <= 0f) return
     val size = p.w * w
@@ -165,7 +159,6 @@ private fun DrawScope.miniCode(p: Phone, x: Float, y: Float, w: Float, salt: Int
     }
 }
 
-/** A progress ring: a faint track and an accent arc for [fraction] of it. */
 private fun DrawScope.progressRing(center: Offset, radius: Float, fraction: Float, accent: Color) {
     val stroke = Stroke(3.dp.toPx(), cap = StrokeCap.Round)
     val topLeft = Offset(center.x - radius, center.y - radius)
@@ -173,10 +166,6 @@ private fun DrawScope.progressRing(center: Offset, radius: Float, fraction: Floa
     drawArc(accent, -90f, 360f * fraction.coerceIn(0f, 1f), false, topLeft, Size(radius * 2, radius * 2), style = stroke)
 }
 
-/**
- * Two phones side by side: the left plays a live code, the right holds its camera on it while the
- * ring fills, then shows a tick.
- */
 private fun DrawScope.liveCode(t: Float) {
     val accent = Palette.Accent
     val h = size.height - 20.dp.toPx()
@@ -188,11 +177,9 @@ private fun DrawScope.liveCode(t: Float) {
         drawRoundRect(Palette.Surface, Offset(ph.left, ph.top), Size(w, h), CornerRadius(14.dp.toPx()))
         drawRoundRect(Palette.LineStrong, Offset(ph.left, ph.top), Size(w, h), CornerRadius(14.dp.toPx()), style = Stroke(1.5.dp.toPx()))
     }
-    // Left: the live code, a new frame several times a second.
     val frame = ((t * 9f).toInt() % 4)
     miniCode(left, 0.12f, 0.24f, 0.76f, salt = frame + 7)
     for (i in 0..3) drawCircle(if (i == frame) accent else Palette.LineStrong, radius = 2.dp.toPx(), center = Offset(left.x(0.35f + i * 0.1f), left.y(0.72f)))
-    // Right: the camera on it; the ring fills over most of the loop, then a tick.
     drawRoundRect(Color(0xFF0B0C0E), Offset(right.x(0.06f), right.y(0.05f)), Size(w * 0.88f, h * 0.9f), CornerRadius(10.dp.toPx()))
     miniCode(right, 0.2f, 0.22f, 0.6f, salt = frame + 7, alpha = 0.85f)
     val l = right.x(0.16f); val r = right.x(0.84f); val top = right.y(0.19f); val bottom = top + w * 0.68f
@@ -216,9 +203,6 @@ private fun DrawScope.liveCode(t: Float) {
     }
 }
 
-// ---- Drawings ------------------------------------------------------------------------------
-
-/** Progress of [t] through [a]..[b], eased in and out, clamped to 0..1. */
 private fun seg(t: Float, a: Float, b: Float): Float {
     val x = ((t - a) / (b - a)).coerceIn(0f, 1f)
     return x * x * (3 - 2 * x)
@@ -226,7 +210,6 @@ private fun seg(t: Float, a: Float, b: Float): Float {
 
 private fun lerp(a: Float, b: Float, f: Float) = a + (b - a) * f
 
-/** A phone outline in the middle of the canvas; drawing inside it uses 0..1 fractions of it. */
 private class Phone(val left: Float, val top: Float, val w: Float, val h: Float) {
     fun x(f: Float) = left + w * f
     fun y(f: Float) = top + h * f
@@ -250,7 +233,6 @@ private fun DrawScope.box(p: Phone, x: Float, y: Float, w: Float, h: Float, colo
     drawRoundRect(color, Offset(p.x(x), p.y(y)), Size(p.w * w, p.h * h), CornerRadius(r.dp.toPx()), style = style)
 }
 
-/** A fingertip. [press] 0..1 grows a ring around it, for a tap or a hold. */
 private fun DrawScope.finger(x: Float, y: Float, press: Float = 0f, alpha: Float = 1f) {
     if (alpha <= 0f) return
     if (press > 0f) drawCircle(Palette.Accent.copy(alpha = 0.5f * (1 - press) * alpha), radius = (10 + 14 * press).dp.toPx(), center = Offset(x, y))
@@ -258,7 +240,6 @@ private fun DrawScope.finger(x: Float, y: Float, press: Float = 0f, alpha: Float
     drawCircle(Palette.Accent.copy(alpha = alpha), radius = 8.dp.toPx(), center = Offset(x, y), style = Stroke(2.dp.toPx()))
 }
 
-/** A row of three app icons, each with a label line under it. */
 private fun DrawScope.appRow(p: Phone, y: Float, dim: Float = 1f) {
     for (i in 0..2) {
         val cx = 0.2f + i * 0.3f
@@ -336,7 +317,6 @@ private fun DrawScope.drawLesson(art: Art, t: Float) {
             val x = lerp(0.12f, lerp(0.42f, 0.12f, back), away)
             box(p, 0.06f, 0.16f, 0.88f, 0.55f, Palette.LineStrong, r = 10f, stroke = 1f, dashed = true)
             box(p, x, 0.3f, 0.46f, 0.18f, El, r = 8f)
-            // The Undo button, top right, pressed in the middle of the loop.
             val tap = seg(t, 0.45f, 0.6f)
             drawCircle(if (tap in 0.01f..0.99f) accent.copy(alpha = 0.35f) else El, radius = 9.dp.toPx(), center = Offset(p.x(0.62f), p.y(0.08f)))
             drawArc(Palette.Fg, 200f, 230f, false, Offset(p.x(0.62f) - 4.dp.toPx(), p.y(0.08f) - 4.dp.toPx()), Size(8.dp.toPx(), 8.dp.toPx()), style = Stroke(1.5.dp.toPx()))
@@ -382,7 +362,6 @@ private fun DrawScope.drawLesson(art: Art, t: Float) {
             val grow = seg(t, 0.2f, 0.6f) - seg(t, 0.75f, 0.95f)
             val w = lerp(0.4f, 0.8f, grow)
             box(p, 0.1f, 0.2f, w, 0.16f, accent, r = 6f, stroke = 1.5f)
-            // The "text": a bar that fills its frame's width, as the label's font does.
             box(p, 0.13f, 0.24f, w - 0.06f, 0.08f, Palette.Fg.copy(alpha = 0.85f), r = 3f)
             drawCircle(accent, radius = 4.dp.toPx(), center = Offset(p.x(0.1f + w), p.y(0.36f)))
             finger(p.x(0.1f + w), p.y(0.36f), 0.2f, alpha = 1f - seg(t, 0.62f, 0.7f) + seg(t, 0.92f, 1f))
@@ -408,7 +387,6 @@ private fun DrawScope.drawLesson(art: Art, t: Float) {
             appRow(p, 0.64f, 0.5f)
         }
         Art.BOARD -> {
-            // A widget, an app flying up from the grid into the board, and a round photo.
             box(p, 0.06f, 0.06f, 0.88f, 0.52f, Palette.LineStrong, r = 10f, stroke = 1f, dashed = true)
             box(p, 0.12f, 0.1f, 0.5f, 0.14f, El, r = 6f)
             val photo = seg(t, 0.55f, 0.75f)
@@ -422,7 +400,6 @@ private fun DrawScope.drawLesson(art: Art, t: Float) {
             appRow(p, 0.68f, 0.5f)
         }
         Art.SHARE -> {
-            // The share sheet: one live code playing its frames in place, then a tap on Share image.
             val frame = ((t * 9f).toInt() % 3)
             box(p, 0.06f, 0.06f, 0.88f, 0.9f, El, r = 10f)
             miniCode(p, 0.18f, 0.14f, 0.64f, salt = frame)
@@ -435,13 +412,11 @@ private fun DrawScope.drawLesson(art: Art, t: Float) {
             finger(p.x(0.7f), p.y(0.735f), tap, alpha = seg(t, 0.72f, 0.8f) * (1f - seg(t, 0.95f, 1f)))
         }
         Art.SCAN -> {
-            // The camera view: the live code in the frame, its frames changing, a line sweeping it.
             val part = (t * 3f).toInt().coerceAtMost(2)
             val inPart = (t * 3f) % 1f
             val enter = seg(inPart, 0f, 0.3f)
             box(p, 0.06f, 0.06f, 0.88f, 0.9f, Color(0xFF0B0C0E), r = 10f)
             miniCode(p, 0.2f + (1f - enter) * 0.5f, 0.18f, 0.6f, salt = part + 3, alpha = enter)
-            // The frame's four corners.
             val l = p.x(0.16f); val r = p.x(0.84f); val top = p.y(0.14f); val bottom = p.y(0.14f) + p.w * 0.68f
             val arm = p.w * 0.1f
             val stroke = 2.dp.toPx()
@@ -454,10 +429,8 @@ private fun DrawScope.drawLesson(art: Art, t: Float) {
                 val y = lerp(top, bottom, sweep)
                 drawLine(accent.copy(alpha = 0.8f), Offset(l + arm * 0.4f, y), Offset(r - arm * 0.4f, y), 1.5.dp.toPx())
             }
-            // The ring fills as the live code's frames are read.
             progressRing(Offset(p.x(0.5f), p.y(0.84f)), 9.dp.toPx(), (part + inPart) / 3f, accent)
         }
-        // Drawn as two phones, before this single phone (see liveCode).
         Art.LIVE -> Unit
         Art.GESTURES -> {
             val down = seg(t, 0.05f, 0.35f)
@@ -465,7 +438,6 @@ private fun DrawScope.drawLesson(art: Art, t: Float) {
             box(p, 0f, 0f, 1f, 0.45f * shade, El, r = 12f)
             for (i in 0..2) if (shade > 0.8f) box(p, 0.1f, 0.06f + i * 0.11f, 0.8f, 0.08f, Palette.Line, r = 5f)
             if (t < 0.4f) finger(p.x(0.5f), p.y(lerp(0.1f, 0.4f, down)), 0f, alpha = 1f - seg(t, 0.35f, 0.4f))
-            // Then a double-tap on empty space.
             val tap1 = seg(t, 0.65f, 0.75f)
             val tap2 = seg(t, 0.78f, 0.88f)
             if (t >= 0.62f) finger(p.x(0.5f), p.y(0.7f), if (t < 0.77f) tap1 else tap2, alpha = 1f - seg(t, 0.92f, 0.98f))

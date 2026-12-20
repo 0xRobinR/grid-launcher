@@ -67,28 +67,19 @@ import app.gridlauncher.ui.components.trackLaunchSource
 import app.gridlauncher.ui.theme.LauncherIcons
 import app.gridlauncher.ui.theme.Palette
 
-/** Everything a cell needs from the screen, bundled to keep call sites short. */
 class CellContext(
     val vm: LauncherViewModel,
     val settings: LauncherSettings,
     val version: Int,
     val permission: Boolean,
     val editing: Boolean,
-    /** Set when the cell sits on a screen with its own app set: its menu edits that set. */
     val customPageUid: String? = null,
-    /** Screens with their own app sets, as (uid, "Screen N"), for "Add to Screen N". */
     val customPages: List<Pair<String, String>> = emptyList(),
-    /** Notification counts by [NotificationCounts.key]. */
     val dots: Map<String, Int> = emptyMap(),
-    /** Folders on this cell's custom screen, for "Add to folder". */
     val folders: List<AppFolder> = emptyList(),
-    /** Set for a cell inside a folder: its menu offers "Remove from folder". */
     val folderId: String? = null,
-    /** The screen this cell is on, for "Place on the board". */
     val screenUid: String? = null,
-    /** Set for an app pinned on the board: the widget holding it, for "Remove from the board". */
     val boardUid: String? = null,
-    /** The widget area just above this cell's part of the grid: where "Place on the board" puts it. */
     val sectionBoard: String = "",
 ) {
     fun inSection(board: String) = CellContext(vm, settings, version, permission, editing, customPageUid, customPages, dots, folders, folderId, screenUid, boardUid, board)
@@ -102,7 +93,6 @@ class CellContext(
     fun dotCount(app: AppEntry): Int = dots[NotificationCounts.key(app.packageName, app.user)] ?: 0
 }
 
-/** An app icon with its notification dot (or count) and, for locked apps, a lock badge. */
 @Composable
 fun BadgedTile(app: AppEntry, ctx: CellContext, size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
     val icon = rememberAppIcon(ctx.vm, app, ctx.settings.themedIcons, size, ctx.version)
@@ -495,7 +485,6 @@ private fun AppMenu(
         val folderId = ctx.folderId
         val pageUid = ctx.customPageUid
         if (boardUid != null) {
-            // An app on the board isn't in the grid: no folders, no "remove from this screen".
         } else if (pageUid != null && folderId != null) {
             MenuAction("Remove from folder", LauncherIcons.Close) {
                 onDismiss()
@@ -528,7 +517,6 @@ private fun AppMenu(
         }
         val customPage = ctx.customPageUid
         if (boardUid != null) {
-            // Removing it from the board is above.
         } else if (customPage != null && ctx.folderId == null) {
             MenuAction("Remove from this screen", LauncherIcons.Close) {
                 onDismiss()
@@ -590,11 +578,9 @@ val FolderIcon by lazy {
     }.build()
 }
 
-/** A folder in the grid: a tile showing up to four of its apps, opening into a sheet. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun FolderCell(folder: AppFolder, apps: List<AppEntry>, ctx: CellContext, onOpen: () -> Unit) {
-    // The folder tile is as big as an app icon at this grid size; its four minis scale with it.
     val tile = ctx.settings.gridSize.iconDp
     val mini = (tile * 0.7f - 4f) / 2f
     val count = apps.sumOf { ctx.dotCount(it) }

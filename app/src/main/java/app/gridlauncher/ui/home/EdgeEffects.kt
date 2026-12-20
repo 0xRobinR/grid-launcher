@@ -34,22 +34,15 @@ import kotlin.math.sin
 
 private val FullGreen = Color(0xFF7BE0A0)
 
-/** Whether this charge's full-battery burst has played, so coming back to home doesn't replay it. */
 private var celebratedThisCharge = false
 private val LowRed = Color(0xFFFF5F57)
 private val LowAmber = Color(0xFFF2C46D)
 
-/**
- * Everything drawn along the edges of home: the charging effect (or the full-charge burst and
- * glow), the low-battery pulse, the music effect and the notification flash. All of it is part
- * of home only, so none of it ever shows over another app, and it takes no touches.
- */
 @Composable
 fun EdgeEffectsOverlay(settings: LauncherSettings, modifier: Modifier = Modifier) {
     val charge = rememberChargeState()
     val edge = rememberPortEdge()
     val full = charge.charging && charge.level >= 0.995f
-    // The burst is once per charge: unplugging (or dropping below full) makes it ready again.
     if (!full) celebratedThisCharge = false
     Box(modifier.clearAndSetSemantics {}) {
         when {
@@ -60,9 +53,7 @@ fun EdgeEffectsOverlay(settings: LauncherSettings, modifier: Modifier = Modifier
             settings.lowBatteryPulse && charge.level <= 0.30f && charge.level > 0f ->
                 LowBattery(edge, critical = charge.level <= 0.15f, Modifier.fillMaxSize())
         }
-        // Music plays along the bottom of the screen as it's held, whatever the port does.
         if (settings.musicStyle != MusicStyle.OFF && rememberMediaPlaying(true)) {
-            // With the user's permission, follow the actual sound; otherwise a steady beat.
             val context = androidx.compose.ui.platform.LocalContext.current
             val levels = app.gridlauncher.notifications.rememberAudioLevels(context, settings.musicLive)
             MusicCanvas(settings.musicStyle, Modifier.fillMaxSize(), levels)
@@ -76,7 +67,6 @@ fun EdgeEffectsOverlay(settings: LauncherSettings, modifier: Modifier = Modifier
     }
 }
 
-/** The shared clock for edge effects: seconds, looping each minute. */
 @Composable
 private fun edgeTime(): () -> Float {
     val loop = rememberInfiniteTransition(label = "edge")
@@ -84,15 +74,12 @@ private fun edgeTime(): () -> Float {
     return { time.value }
 }
 
-// ---- Low battery ----
-
 @Composable
 private fun LowBattery(edge: PortEdge, critical: Boolean, modifier: Modifier) {
     val time = edgeTime()
     Canvas(modifier) {
         val t = time()
         val f = EdgeFrame(edge, size.width, size.height)
-        // Critical: a quicker, stronger red pulse. Low: a slow amber breath.
         val period = if (critical) 1.2f else 3f
         val pulse = ((sin(t * 2 * PI / period) + 1) / 2).toFloat()
         val strength = if (critical) 0.45f + 0.55f * pulse else 0.25f + 0.35f * pulse
@@ -120,9 +107,6 @@ private fun DrawScope.lowGlow(f: EdgeFrame, color: Color, strength: Float) {
     }
 }
 
-// ---- Full charge ----
-
-/** When charging reaches 100%: a burst of confetti from the port, then a calm green glow. */
 @Composable
 private fun FullCharge(edge: PortEdge, modifier: Modifier) {
     val burst = remember { Animatable(if (celebratedThisCharge) 1f else 0f) }
@@ -137,7 +121,6 @@ private fun FullCharge(edge: PortEdge, modifier: Modifier) {
         val f = EdgeFrame(edge, size.width, size.height)
         val t = time()
         val p = burst.value
-        // The glow fades in as the burst settles, then breathes slowly.
         val settle = ((p - 0.4f) / 0.6f).coerceIn(0f, 1f)
         val breath = 0.7f + 0.3f * ((sin(t * 2 * PI / 4) + 1) / 2).toFloat()
         lowGlow(f, FullGreen, settle * breath * 0.8f)
@@ -150,7 +133,6 @@ private val ConfettiColors = listOf(Color(0xFF7BE0A0), Color(0xFF9DB8FF), Color(
 private fun DrawScope.confetti(f: EdgeFrame, p: Float) {
     val origin = f.length / 2
     for (i in 0 until 70) {
-        // Each piece flies out on its own arc, slows, and falls back with gravity.
         val angle = PI * (0.12 + 0.76 * rand(i, 21))
         val speed = px(420) * (0.55f + 0.45f * rand(i, 22))
         val tt = p * 1.6f
@@ -166,12 +148,6 @@ private fun DrawScope.confetti(f: EdgeFrame, p: Float) {
     }
 }
 
-// ---- Music ----
-
-/**
- * Music effects. They move to a steady beat rather than to the sound itself: reading the sound
- * would need the microphone permission, which a launcher shouldn't ask for.
- */
 @Composable
 fun MusicCanvas(style: MusicStyle, modifier: Modifier, levels: app.gridlauncher.notifications.AudioLevels? = null) {
     val time = edgeTime()
@@ -188,8 +164,6 @@ fun MusicCanvas(style: MusicStyle, modifier: Modifier, levels: app.gridlauncher.
         }
     }
 }
-
-// The same three looks, driven by the actual sound.
 
 private fun DrawScope.liveBars(f: EdgeFrame, levels: app.gridlauncher.notifications.AudioLevels, accent: Color) {
     val count = app.gridlauncher.notifications.AudioLevels.BANDS
@@ -228,7 +202,6 @@ private fun DrawScope.liveWave(f: EdgeFrame, levels: app.gridlauncher.notificati
     drawPath(path, accent, style = Stroke(px(1.8)))
 }
 
-/** A beat at 120 per minute: 1 on the beat, falling away until the next. */
 private fun beat(t: Float): Float {
     val x = (t * 2f) % 1f
     return (1f - x).let { it * it }
@@ -240,7 +213,6 @@ private fun DrawScope.bars(f: EdgeFrame, t: Float, accent: Color) {
     val w = (f.length - gap * (count + 1)) / count
     val b = beat(t)
     for (i in 0 until count) {
-        // Each bar has its own rhythm, lifted together on the beat.
         val own = (sin(t * (5 + rand(i, 31) * 6) + i * 1.3f).toFloat() + 1) / 2
         val near = 1f - abs(i - count / 2f) / (count / 2f)
         val h = px(10) + px(70) * (0.25f + 0.45f * own + 0.3f * b) * (0.5f + 0.5f * near)
@@ -259,7 +231,6 @@ private fun DrawScope.bars(f: EdgeFrame, t: Float, accent: Color) {
 private fun DrawScope.beatPulse(f: EdgeFrame, t: Float, accent: Color) {
     val b = beat(t)
     lowGlow(f, accent, 0.35f + 0.65f * b)
-    // A ring thrown out on each beat.
     val ring = (t * 2f) % 1f
     drawCircle(accent.copy(alpha = (1f - ring) * 0.5f), radius = px(20) + ring * px(140), center = f.pt(f.length / 2, 0f), style = Stroke(px(2)))
 }
@@ -281,9 +252,6 @@ private fun DrawScope.waveform(f: EdgeFrame, t: Float, accent: Color) {
     }
 }
 
-// ---- Notification flash ----
-
-/** A quick glow around every edge of home when a notification arrives. */
 @Composable
 private fun NotificationFlash(modifier: Modifier) {
     val flash = remember { Animatable(1f) }
@@ -297,7 +265,6 @@ private fun NotificationFlash(modifier: Modifier) {
     Canvas(modifier) {
         val p = flash.value
         if (p >= 1f) return@Canvas
-        // Up quickly, then fading out.
         val strength = if (p < 0.15f) p / 0.15f else 1f - (p - 0.15f) / 0.85f
         val depth = px(40)
         val c = accent.copy(alpha = 0.7f * strength)
@@ -308,20 +275,14 @@ private fun NotificationFlash(modifier: Modifier) {
     }
 }
 
-// ---- Timer ----
-
 private val TimerHot = Color(0xFFFF9C5A)
 
-/**
- * Quick timers: a line along the bottom that drains as the soonest timer runs down, pulsing in
- * its last ten seconds; when one ends, the edge flashes until it's dismissed (for two minutes at most).
- */
 @Composable
 private fun TimerEdge(timers: List<Pair<Long, Long>>, modifier: Modifier) {
     val time = edgeTime()
     val accent = Palette.Accent
     Canvas(modifier) {
-        time() // Redraw every frame, so the line moves smoothly.
+        time()
         val now = System.currentTimeMillis()
         val f = EdgeFrame(PortEdge.BOTTOM, size.width, size.height)
         val finished = timers.filter { (end, _) -> end <= now && now - end < 120_000L }
@@ -335,7 +296,6 @@ private fun TimerEdge(timers: List<Pair<Long, Long>>, modifier: Modifier) {
         if (length <= 0L) return@Canvas
         val left = ((end - now).toFloat() / length).coerceIn(0f, 1f)
         val remaining = (end - now) / 1000f
-        // Last ten seconds: the line warms and pulses with each second.
         val urgent = remaining <= 10f
         val beat = if (urgent) (1f - (remaining % 1f)).let { it * it } else 0f
         val color = if (urgent) TimerHot else accent
@@ -350,9 +310,6 @@ private fun TimerEdge(timers: List<Pair<Long, Long>>, modifier: Modifier) {
     }
 }
 
-// ---- Time of day ----
-
-/** Sky colours through the day, by minute after midnight, and how many stars show. */
 private val SkyKeys = listOf(
     Triple(0, Color(0xFF2B2F6B), 1f),
     Triple(300, Color(0xFF2B2F6B), 1f),
@@ -374,7 +331,6 @@ private fun skyAt(minute: Float): Pair<Color, Float> {
     return androidx.compose.ui.graphics.lerp(c0, c1, f) to (s0 + (s1 - s0) * f)
 }
 
-/** A soft sky along the top of home: dawn pink, daylight blue, sunset orange, night indigo with stars. */
 @Composable
 private fun TimeOfDaySky(modifier: Modifier) {
     val time = edgeTime()

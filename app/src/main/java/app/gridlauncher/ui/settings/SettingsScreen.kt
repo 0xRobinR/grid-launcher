@@ -78,7 +78,6 @@ import app.gridlauncher.ui.theme.Palette
 
 @Composable
 fun SettingsScreen(vm: LauncherViewModel, settings: LauncherSettings) {
-    // The microphone permission, for the music effect's audio visualizer: asked only when the user turns it on.
     val micContext = LocalContext.current
     var micGranted by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(app.gridlauncher.notifications.hasAudioPermission(micContext)) }
     val askMicrophone = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted ->
@@ -98,7 +97,6 @@ fun SettingsScreen(vm: LauncherViewModel, settings: LauncherSettings) {
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) vm.importBackup(uri)
     }
-    // Re-checked whenever Settings comes back from a system settings screen.
     var gesturesOn by remember { mutableStateOf(GestureService.isEnabled) }
     var dotsAccess by remember { mutableStateOf(NotificationCounts.hasAccess(context)) }
     LifecycleResumeEffect(Unit) {
@@ -329,7 +327,6 @@ fun SettingsScreen(vm: LauncherViewModel, settings: LauncherSettings) {
                                     context.revokeSelfPermissionOnKill(android.Manifest.permission.RECORD_AUDIO)
                                     vm.toast("Microphone permission revoked. Android removes it fully when the launcher next restarts.")
                                 } else {
-                                    // Older Android can't revoke from inside the app: open its permission page.
                                     context.startSafely(
                                         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", context.packageName, null)),
                                     )
@@ -481,7 +478,6 @@ fun SettingsScreen(vm: LauncherViewModel, settings: LauncherSettings) {
     }
 }
 
-/** The charging effect, each choice drawn as a small live preview. */
 @Composable
 private fun ChargingStyleRow(selected: app.gridlauncher.data.ChargingStyle, onSelect: (app.gridlauncher.data.ChargingStyle) -> Unit) {
     Column(Modifier.padding(vertical = 14.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
@@ -524,7 +520,6 @@ private fun ChargingStyleRow(selected: app.gridlauncher.data.ChargingStyle, onSe
     }
 }
 
-/** The screen switcher's look, each choice drawn as a small live preview. */
 @Composable
 private fun NavStyleRow(selected: app.gridlauncher.data.NavStyle, onSelect: (app.gridlauncher.data.NavStyle) -> Unit) {
     val sample = remember {
@@ -564,7 +559,6 @@ private fun NavStyleRow(selected: app.gridlauncher.data.NavStyle, onSelect: (app
                         if (style == app.gridlauncher.data.NavStyle.OFF) {
                             Text("Swipe only", fontSize = 12.sp, color = Palette.Muted)
                         } else {
-                            // The preview isn't tappable itself; the whole card picks the style.
                             app.gridlauncher.ui.home.ScreenNavBar(
                                 items = sample,
                                 current = 1,
@@ -620,7 +614,6 @@ private fun SliderRow(
     steps: Int,
     onChange: (Float) -> Unit,
 ) {
-    // Moves smoothly under the finger and saves once, when the finger lifts.
     var local by remember(value) { mutableFloatStateOf(value) }
     Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
         androidx.compose.foundation.layout.Row {

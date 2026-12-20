@@ -2,40 +2,28 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- A launcher lists and manages every installed app, which is an allowed use of this permission. -->
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
-    <!-- Phone monitor: connection type, signal and link speed. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- Only asked for if the user turns on "Follow the actual sound" for the music effect:
-         Android's audio visualizer requires it. The launcher never records. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
-    <!-- Only asked for when the user scans a shared code; the camera runs only while scanning. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
-    <!-- Phone monitor: screen time and unlocks. The user grants this in system settings. -->
     <uses-permission
         android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" />
-    <!-- Up next widget: reads upcoming calendar events, asked for when the widget is added. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
-    <!-- Quick timer widget: starts a timer in the clock app without opening it. -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
-    <!-- Quick timer: the launcher runs timers itself so the widget can stop them. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission
         android:name="android.permission.SCHEDULE_EXACT_ALARM"
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- Screen rules: Android only reveals the Wi-Fi network's name to apps with location access.
-         Asked for only when a screen is set to switch on a Wi-Fi network. -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <!-- Opens the system uninstall dialog from an app's long-press menu. -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
     <queries>
@@ -114,7 +102,6 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
-        <!-- Hands a share-code picture to the app it's being sent to; nothing else is reachable. -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.share"

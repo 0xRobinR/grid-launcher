@@ -59,10 +59,8 @@ dependencies {
     implementation(libs.androidx.exifinterface)
     implementation(libs.androidx.fragment.ktx)
     implementation(libs.androidx.work.runtime.ktx)
-    // Share codes as styled QR codes: drawing and reading them, and Google's scanner (no camera permission).
     implementation(libs.zxing.core)
     implementation(libs.play.services.code.scanner)
-    // The live-code scanner: reads a cycling share code from the camera in one go.
     implementation(libs.androidx.camera.camera2)
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)

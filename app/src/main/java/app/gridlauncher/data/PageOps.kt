@@ -1,6 +1,5 @@
 package app.gridlauncher.data
 
-/** Pure edits to the list of home screens. Every function returns a new list. */
 object PageOps {
     const val MAX_PAGES = 8
 
@@ -24,13 +23,11 @@ object PageOps {
         page.copy(widgets = page.widgets.filterNot { it.uid == uid } + target)
     }
 
-    /** Adds [widget] to [pageUid], or to the first screen if that screen no longer exists. */
     fun addWidget(pages: List<LauncherPage>, pageUid: String?, widget: PlacedWidget): List<LauncherPage> {
         val target = pages.firstOrNull { it.uid == pageUid }?.uid ?: pages.firstOrNull()?.uid ?: return pages
         return pages.map { if (it.uid == target) it.copy(widgets = it.widgets + widget) else it }
     }
 
-    /** Inserts [page] right after [afterUid], or at the end. Ignored once there are [MAX_PAGES]. */
     fun addPage(pages: List<LauncherPage>, afterUid: String?, page: LauncherPage): List<LauncherPage> {
         if (pages.size >= MAX_PAGES) return pages
         val index = pages.indexOfFirst { it.uid == afterUid }
@@ -39,7 +36,6 @@ object PageOps {
         return result
     }
 
-    /** Removes a screen. The last remaining screen can't be removed. */
     fun removePage(pages: List<LauncherPage>, uid: String): List<LauncherPage> =
         if (pages.size <= 1) pages else pages.filterNot { it.uid == uid }
 
@@ -55,10 +51,6 @@ object PageOps {
     fun setApps(pages: List<LauncherPage>, uid: String, mode: PageApps, apps: List<String>? = null) =
         pages.map { if (it.uid == uid) it.copy(appsMode = mode, apps = apps?.distinct() ?: it.apps) else it }
 
-    /**
-     * Merges an edited list back into [original]: keys the edit couldn't see (apps not listed right
-     * now, such as a locked Private Space) keep their place instead of being dropped.
-     */
     fun mergeKeepingUnlisted(original: List<String>, edited: List<String>, listed: Set<String>): List<String> {
         val result = edited.distinct().toMutableList()
         original.forEachIndexed { index, key ->
@@ -67,10 +59,6 @@ object PageOps {
         return result
     }
 
-    /**
-     * Moves several widgets at once, for a drop that also pushed others down. A screen without a
-     * layout width yet takes [layoutWidth].
-     */
     fun updateFrames(pages: List<LauncherPage>, frames: Map<String, app.gridlauncher.domain.WidgetBounds>, layoutWidth: Float = 0f) =
         pages.map { page ->
             if (page.widgets.none { it.uid in frames }) page
@@ -80,24 +68,19 @@ object PageOps {
             )
         }
 
-    // ---- Widget areas between apps ----
-
     fun addBoard(pages: List<LauncherPage>, pageUid: String, board: Board) =
         pages.map { if (it.uid == pageUid && it.boards.none { b -> b.uid == board.uid }) it.copy(boards = it.boards + board) else it }
 
-    /** Moves widget area [boardUid] down (+1) or up (-1) by a row of apps. */
     fun moveBoard(pages: List<LauncherPage>, pageUid: String, boardUid: String, delta: Int) = pages.map { page ->
         if (page.uid != pageUid) page
         else page.copy(boards = page.boards.map { if (it.uid == boardUid) it.copy(afterRow = (it.afterRow + delta).coerceAtLeast(0)) else it })
     }
 
-    /** Removes widget area [boardUid] and every widget in it. */
     fun removeBoard(pages: List<LauncherPage>, pageUid: String, boardUid: String) = pages.map { page ->
         if (page.uid != pageUid) page
         else page.copy(boards = page.boards.filterNot { it.uid == boardUid }, widgets = page.widgets.filterNot { it.board == boardUid })
     }
 
-    /** Puts a removed widget area back with its widgets, for Undo. */
     fun reinsertBoard(pages: List<LauncherPage>, pageUid: String, board: Board, widgets: List<PlacedWidget>) = pages.map { page ->
         if (page.uid != pageUid || page.boards.any { it.uid == board.uid }) page
         else page.copy(boards = page.boards + board, widgets = page.widgets + widgets.filter { w -> page.widgets.none { it.uid == w.uid } })
@@ -109,10 +92,6 @@ object PageOps {
     fun setRule(pages: List<LauncherPage>, uid: String, rule: ScreenRule) =
         pages.map { if (it.uid == uid) it.copy(rule = rule) else it }
 
-    /**
-     * Copies a screen, right after the original, with fresh ids. Other apps' widgets can't be
-     * copied (Android binds each to one place), so the copy keeps only the launcher's own widgets.
-     */
     fun duplicate(pages: List<LauncherPage>, uid: String, newUid: String, widgetUid: () -> String): List<LauncherPage> {
         val source = pages.firstOrNull { it.uid == uid } ?: return pages
         val copy = source.copy(
@@ -125,16 +104,11 @@ object PageOps {
         return addPage(pages, uid, copy)
     }
 
-    /** Where every widget on a screen sits, and in what order, to put back with Undo. */
     data class LayoutStep(val pageUid: String, val order: List<String>, val bounds: Map<String, app.gridlauncher.domain.WidgetBounds>, val layoutWidth: Float)
 
     fun layoutOf(page: LauncherPage) =
         LayoutStep(page.uid, page.widgets.map { it.uid }, page.widgets.associate { it.uid to it.bounds }, page.layoutWidth)
 
-    /**
-     * Puts a screen's widgets back where [step] had them. Widgets added since stay, on top; widgets
-     * removed since stay removed; text, timers and everything else are left as they are now.
-     */
     fun restoreLayout(pages: List<LauncherPage>, step: LayoutStep) = pages.map { page ->
         if (page.uid != step.pageUid) return@map page
         val rank = step.order.withIndex().associate { (i, uid) -> uid to i }
@@ -146,21 +120,12 @@ object PageOps {
         )
     }
 
-    /**
-     * The screens on home right now: those without a rule, and those whose rule matches. If every
-     * screen is hidden, the first one shows, so home is never empty.
-     */
     fun visible(pages: List<LauncherPage>, minuteOfDay: Int, wifi: String?): List<LauncherPage> =
         pages.filter { !it.rule.active || it.rule.matches(minuteOfDay, wifi) }.ifEmpty { pages.take(1) }
 
-    /** The screen to show on return to home: the first whose rule matches, or null if none does. */
     fun ruleMatch(pages: List<LauncherPage>, minuteOfDay: Int, wifi: String?): LauncherPage? =
         pages.firstOrNull { it.rule.matches(minuteOfDay, wifi) }
 
-    /**
-     * Makes a folder from [appKeys] in screen [pageUid]: it takes the place of the first of them in
-     * the set, and the others leave the top level.
-     */
     fun createFolder(pages: List<LauncherPage>, pageUid: String, folderId: String, name: String, appKeys: List<String>) = pages.map { page ->
         if (page.uid != pageUid || appKeys.isEmpty()) return@map page
         val folder = AppFolder(folderId, name.ifBlank { "Folder" }, appKeys.distinct())
@@ -178,7 +143,6 @@ object PageOps {
         )
     }
 
-    /** Takes an app out of a folder, back into the set just after it. An emptied folder goes away. */
     fun removeFromFolder(pages: List<LauncherPage>, pageUid: String, folderId: String, appKey: String) = pages.map { page ->
         if (page.uid != pageUid) return@map page
         val folder = page.folders.firstOrNull { it.id == folderId } ?: return@map page
@@ -208,17 +172,14 @@ object PageOps {
     fun pageOf(pages: List<LauncherPage>, widgetUid: String): LauncherPage? =
         pages.firstOrNull { page -> page.widgets.any { it.uid == widgetUid } }
 
-    /** Puts a removed widget back on its screen at its old place in the stacking order. */
     fun reinsertWidget(pages: List<LauncherPage>, pageUid: String, index: Int, widget: PlacedWidget) = pages.map { page ->
         if (page.uid != pageUid || page.widgets.any { it.uid == widget.uid }) page
         else page.copy(widgets = page.widgets.toMutableList().apply { add(index.coerceIn(0, size), widget) })
     }
 
-    /** Puts a deleted screen back at its old position. */
     fun reinsertPage(pages: List<LauncherPage>, index: Int, page: LauncherPage): List<LauncherPage> =
         if (pages.any { it.uid == page.uid }) pages else pages.toMutableList().apply { add(index.coerceIn(0, size), page) }
 
-    /** Empties a screen's set, folders included, leaving a custom set with nothing chosen. */
     fun clearApps(pages: List<LauncherPage>, uid: String) =
         pages.map { if (it.uid == uid) it.copy(appsMode = PageApps.CUSTOM, apps = emptyList(), folders = emptyList()) else it }
 

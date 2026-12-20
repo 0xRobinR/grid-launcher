@@ -5,9 +5,7 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
-/** JSON encoding for the structured values kept in DataStore preferences. */
 object Codec {
-
     fun encodeList(values: List<String>): String {
         val array = JSONArray()
         values.forEach { array.put(it) }
