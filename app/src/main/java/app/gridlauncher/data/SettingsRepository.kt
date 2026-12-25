@@ -45,6 +45,7 @@ class SettingsRepository(context: Context) {
         val legacyWidgetsInitialized = booleanPreferencesKey("widgets_initialized")
         val pages = stringPreferencesKey("pages")
         val monitorEnabled = booleanPreferencesKey("monitor_enabled")
+        val utilitiesEnabled = booleanPreferencesKey("utilities_enabled")
         val accentColor = intPreferencesKey("accent_color")
         val widgetCorner = floatPreferencesKey("widget_corner")
         val wallpaperDim = floatPreferencesKey("wallpaper_dim")
@@ -99,6 +100,7 @@ class SettingsRepository(context: Context) {
             pinnedActions = Codec.decodePins(p[Keys.pinnedActions]),
             pages = readPages(p),
             monitorEnabled = p[Keys.monitorEnabled] ?: false,
+            utilitiesEnabled = p[Keys.utilitiesEnabled] ?: false,
             accentColor = p[Keys.accentColor] ?: LauncherSettings.DEFAULT_ACCENT,
             widgetCorner = (p[Keys.widgetCorner] ?: defaults.widgetCorner).coerceIn(0f, 36f),
             wallpaperDim = (p[Keys.wallpaperDim] ?: defaults.wallpaperDim).coerceIn(0f, 0.9f),
@@ -203,6 +205,8 @@ class SettingsRepository(context: Context) {
     }
 
     suspend fun setMonitorEnabled(value: Boolean) = update { p, _ -> p[Keys.monitorEnabled] = value }
+
+    suspend fun setUtilitiesEnabled(value: Boolean) = update { p, _ -> p[Keys.utilitiesEnabled] = value }
     suspend fun setAccentColor(argb: Int) = update { p, _ -> p[Keys.accentColor] = argb }
     suspend fun setWidgetCorner(dp: Float) = update { p, _ -> p[Keys.widgetCorner] = dp.coerceIn(0f, 36f) }
     suspend fun setWallpaperDim(value: Float) = update { p, _ -> p[Keys.wallpaperDim] = value.coerceIn(0f, 0.9f) }
@@ -229,6 +233,7 @@ class SettingsRepository(context: Context) {
         p[Keys.pinnedActions] = Codec.encodePins(s.pinnedActions)
         if (s.pages.isNotEmpty()) p[Keys.pages] = Codec.encodePages(s.pages)
         p[Keys.monitorEnabled] = s.monitorEnabled
+        p[Keys.utilitiesEnabled] = s.utilitiesEnabled
         p[Keys.accentColor] = s.accentColor
         p[Keys.widgetCorner] = s.widgetCorner
         p[Keys.wallpaperDim] = s.wallpaperDim

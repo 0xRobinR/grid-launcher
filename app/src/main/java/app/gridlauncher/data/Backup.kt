@@ -28,6 +28,7 @@ object Backup {
         .put("pinnedActions", JSONObject(Codec.encodePins(s.pinnedActions)))
         .put("pages", JSONArray(Codec.encodePages(s.pages)))
         .put("monitorEnabled", s.monitorEnabled)
+        .put("utilitiesEnabled", s.utilitiesEnabled)
         .put("accentColor", s.accentColor)
         .put("widgetCorner", s.widgetCorner.toDouble())
         .put("wallpaperDim", s.wallpaperDim.toDouble())
@@ -81,6 +82,7 @@ object Backup {
             pinnedActions = Codec.decodePins(o.optJSONObject("pinnedActions")?.toString()),
             pages = pages,
             monitorEnabled = o.optBoolean("monitorEnabled", d.monitorEnabled),
+            utilitiesEnabled = o.optBoolean("utilitiesEnabled", d.utilitiesEnabled),
             accentColor = o.optInt("accentColor", d.accentColor),
             widgetCorner = o.optDouble("widgetCorner", d.widgetCorner.toDouble()).toFloat(),
             wallpaperDim = o.optDouble("wallpaperDim", d.wallpaperDim.toDouble()).toFloat(),

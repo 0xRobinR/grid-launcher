@@ -95,6 +95,8 @@ Everything else follows the same rule: **fewer things on screen, each one doing 
   ones you like.
 - **Drag apps into place:** in edit mode, hold an app and drag it. The others slide aside, and the
   grid scrolls at the edges. Works on every screen, folders included.
+- **A Utilities screen:** Phone, Contacts, Camera, Clock and the other everyday apps on one screen,
+  with a flashlight switch. Opt in from Settings. [More below.](#utilities-screen)
 - **Folders, notification dots and a recents row**, all optional.
 - **App lock:** open chosen apps only after your fingerprint or screen lock.
 - **Hidden apps, a favorites row, icon packs, themed icons** and **work profile** apps, badged, in
@@ -201,9 +203,19 @@ app, and touches pass straight through.
 
 ---
 
+## Utilities screen
+
+Turn on **Settings › Screens › Utilities screen**, then swipe left from home. It finds the apps you
+reach for every day and lines them up: Phone, Contacts, Messages, Camera, Photos, Clock, Calendar,
+Calculator, Files, Browser, Email, Maps, Music, App store and Settings. Each opens your default app
+for the job, so nothing needs setting up. A flashlight switch and Internet, Bluetooth and volume
+panels sit on top.
+
+---
+
 ## Phone monitor
 
-Swipe left of your first screen for a live dashboard: battery with a 24-hour chart, network speed,
+Swipe left of your first screen, past the Utilities screen if it's on, for a live dashboard: battery with a 24-hour chart, network speed,
 data used per app, screen time, memory, storage and processor. It can alert you when the phone runs
 hot or storage runs low. It only runs while you're looking at it.
 
@@ -231,7 +243,7 @@ hot or storage runs low. It only runs while you're looking at it.
   <tr>
     <td align="center"><img src="docs/designs/41-tight-bottom-back.png" alt="Before and after: a home with three apps that no longer has empty space to scroll, and Back going from screen 3 to the first screen"><br><b>Tidy home, Back</b><br><sub>No empty scroll; Back to the start</sub></td>
     <td align="center"><img src="docs/designs/42-drag-apps.png" alt="Edit mode with Camera lifted and dragged into a new spot while the other apps slide aside"><br><b>Drag apps</b><br><sub>Hold, drag, drop</sub></td>
-    <td align="center"></td>
+    <td align="center"><img src="docs/designs/43-utilities.png" alt="The Utilities screen: a flashlight switch and quick panels above a grid of everyday apps"><br><b>Utilities screen</b><br><sub>Everyday apps, one swipe away</sub></td>
     <td align="center"></td>
   </tr>
 </table>
@@ -460,6 +472,7 @@ app/src/main/java/app/gridlauncher/
     ├── share/               Styled QR codes, the share sheet, the live scanner
     ├── settings/            Settings, saved setups, app groups, tutorials, pickers
     ├── monitor/             The phone monitor dashboard
+    ├── utilities/           The Utilities screen
     ├── components/          Shared controls
     └── theme/               Colors, fonts, icons
 

@@ -195,6 +195,7 @@ data class LauncherSettings(
     val pinnedActions: Map<String, List<String>> = emptyMap(),
     val pages: List<LauncherPage> = emptyList(),
     val monitorEnabled: Boolean = false,
+    val utilitiesEnabled: Boolean = false,
     val accentColor: Int = DEFAULT_ACCENT,
     val widgetCorner: Float = 22f,
     val wallpaperDim: Float = 0.55f,

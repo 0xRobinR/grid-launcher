@@ -49,7 +49,7 @@ import app.gridlauncher.ui.theme.Palette
 
 private class Lesson(val art: Art, val title: String, val body: String)
 
-private enum class Art { QUICK_ACTIONS, APP_MENU, EDIT_MODE, MOVE_APPS, MOVE_RESIZE, MAKE_ROOM, UNDO, SCREENS, ADD_SCREEN, AUTO_SCREEN, TEXT_LABEL, FOLDERS, GESTURES, BOARD, SHARE, SCAN, LIVE }
+private enum class Art { QUICK_ACTIONS, APP_MENU, EDIT_MODE, MOVE_APPS, MOVE_RESIZE, MAKE_ROOM, UNDO, SCREENS, ADD_SCREEN, AUTO_SCREEN, TEXT_LABEL, FOLDERS, GESTURES, BOARD, UTILITIES, SHARE, SCAN, LIVE }
 
 private val LESSONS = listOf(
     Lesson(Art.QUICK_ACTIONS, "Quick actions", "The buttons under an app open its shortcuts straight away: Selfie under Camera, Compose under Mail. Choose none, one or two in Settings."),
@@ -65,6 +65,7 @@ private val LESSONS = listOf(
     Lesson(Art.BOARD, "Apps and photos on the board", "Mix apps in with your widgets: long-press an app and tap Place on the board, or pick App in Add widget. Add a Photo, then change its picture or shape from its toolbar. The grid of apps stays below. For widgets between apps, open a screen's options and tap Add a widget area."),
     Lesson(Art.TEXT_LABEL, "Text labels", "Add a text label from Add widget. Its text grows to fill the frame; pick any Google Font, weight, alignment and color."),
     Lesson(Art.FOLDERS, "Folders", "On a screen with its own apps, long-press an app and tap New folder. Add more apps to it from their own menus."),
+    Lesson(Art.UTILITIES, "Utilities screen", "Turn on Utilities screen in Settings › Screens. Swipe left from home for your phone, contacts, camera, clock and other everyday apps, with a flashlight and quick Internet, Bluetooth and volume panels on top."),
     Lesson(Art.SHARE, "Share by scanning", "Settings › Share your launcher, or Share this screen in a screen's options, shows one code to scan. A big launcher becomes a live code that plays its frames on a loop. Save image or Share image sends it as one picture."),
     Lesson(Art.SCAN, "Import a shared code", "Settings › Import a shared code › Scan a code, and hold the camera on the other phone. A live code is read in one go: the ring fills in a second or two. Got a picture instead? Use From a screenshot."),
     Lesson(Art.LIVE, "Live codes, one scan", "1. On the sharing phone, a big launcher shows one live code: it plays its frames on a loop. 2. On the other phone, tap Scan a code (allow the camera once). 3. Hold it on the live code for a second or two while the ring fills. 4. Choose to add its screens or switch to it."),
@@ -283,6 +284,22 @@ private fun DrawScope.drawLesson(art: Art, t: Float) {
             appRow(p, 0.58f, 1f - 0.6f * on)
             box(p, 0.08f, 0.86f, 0.84f, 0.09f * on, El, r = 8f)
             finger(p.x(0.72f), p.y(0.38f), seg(t, 0.1f, 0.45f), alpha = 1f - on)
+        }
+        Art.UTILITIES -> {
+            val slide = seg(t, 0.05f, 0.35f)
+            val tap = seg(t, 0.5f, 0.65f)
+            val dx = 1f - slide
+            for (i in 0..3) {
+                val on = i == 0 && tap > 0.5f
+                box(p, 0.06f + i * 0.225f + dx, 0.08f, 0.2f, 0.11f, if (on) accent else El, r = 8f)
+            }
+            for (i in 0..7) {
+                val cx = 0.15f + (i % 4) * 0.233f + dx
+                val y = 0.3f + (i / 4) * 0.22f
+                box(p, cx - 0.075f, y, 0.15f, 0.09f, El, r = 5f)
+                box(p, cx - 0.06f, y + 0.11f, 0.12f, 0.016f, Palette.LineStrong, r = 2f)
+            }
+            finger(p.x(0.16f), p.y(0.135f), tap, alpha = seg(t, 0.4f, 0.5f) * (1f - seg(t, 0.75f, 0.85f)))
         }
         Art.MOVE_APPS -> {
             val hold = seg(t, 0.05f, 0.25f)

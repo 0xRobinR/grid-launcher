@@ -235,6 +235,13 @@ fun SettingsScreen(vm: LauncherViewModel, settings: LauncherSettings) {
                     )
                     RowDivider()
                     SwitchRow(
+                        "Utilities screen",
+                        "One swipe left of home: your phone, contacts, camera, clock and other everyday apps, plus a flashlight and quick panels",
+                        settings.utilitiesEnabled,
+                        vm::setUtilitiesEnabled,
+                    )
+                    RowDivider()
+                    SwitchRow(
                         "Monitor alerts",
                         "A notification when the phone runs hot or storage is nearly full",
                         settings.monitorAlerts,

@@ -113,6 +113,7 @@ import app.gridlauncher.ui.LauncherViewModel
 import app.gridlauncher.ui.Screen
 import app.gridlauncher.ui.components.startSafely
 import app.gridlauncher.ui.monitor.MonitorScreen
+import app.gridlauncher.ui.utilities.UtilitiesScreen
 import app.gridlauncher.ui.theme.IconLibrary
 import app.gridlauncher.ui.theme.LauncherIcons
 import kotlinx.coroutines.launch
@@ -120,6 +121,7 @@ import app.gridlauncher.ui.theme.Palette
 import app.gridlauncher.widgets.WidgetController
 
 private const val MONITOR_KEY = "monitor"
+private const val UTILITIES_KEY = "utilities"
 private const val PLUS_KEY = "add-screen"
 
 private const val EMPTY_CARD_SPACE_DP = 200f
@@ -147,7 +149,9 @@ fun HomeScreen(vm: LauncherViewModel, settings: LauncherSettings, controller: Wi
             vm.refreshRuleContext(app.gridlauncher.data.currentWifiName(context))
         }
     }
-    val offset = if (settings.monitorEnabled) 1 else 0
+    val monitorIndex = if (settings.monitorEnabled) 0 else -1
+    val utilitiesIndex = if (settings.utilitiesEnabled) monitorIndex + 1 else -1
+    val offset = maxOf(monitorIndex, utilitiesIndex) + 1
     val plusIndex = if (allPages.size < PageOps.MAX_PAGES) pages.size + offset else -1
     val pageCount = pages.size + offset + if (plusIndex >= 0) 1 else 0
     val pagerState = rememberPagerState(
@@ -203,7 +207,7 @@ fun HomeScreen(vm: LauncherViewModel, settings: LauncherSettings, controller: Wi
         var appDragging by remember { mutableStateOf(false) }
         HorizontalPager(
             state = pagerState,
-            key = { index -> if (index == plusIndex) PLUS_KEY else pageAt(index)?.uid ?: MONITOR_KEY },
+            key = { index -> if (index == plusIndex) PLUS_KEY else pageAt(index)?.uid ?: if (index == utilitiesIndex) UTILITIES_KEY else MONITOR_KEY },
             modifier = Modifier.fillMaxSize(),
             userScrollEnabled = !appDragging,
         ) { index ->
@@ -213,6 +217,8 @@ fun HomeScreen(vm: LauncherViewModel, settings: LauncherSettings, controller: Wi
                     vm.addPage(after = allPages.lastOrNull()?.uid)
                     vm.enterEdit()
                 }
+            } else if (page == null && index == utilitiesIndex) {
+                UtilitiesScreen(vm = vm, settings = settings)
             } else if (page == null) {
                 MonitorScreen(vm = vm, active = pagerState.settledPage == index)
             } else {
@@ -241,7 +247,8 @@ fun HomeScreen(vm: LauncherViewModel, settings: LauncherSettings, controller: Wi
 
         if (showSwitcher) {
             val items = buildList {
-                if (offset == 1) add(NavItem(LauncherIcons.Pulse, "Monitor"))
+                if (monitorIndex >= 0) add(NavItem(LauncherIcons.Pulse, "Monitor"))
+                if (utilitiesIndex >= 0) add(NavItem(LauncherIcons.Tools, "Utilities"))
                 pages.forEach { p ->
                     val i = allPages.indexOfFirst { it.uid == p.uid }
                     add(NavItem(IconLibrary.vector(IconLibrary.keyFor(p.icon, i)), p.name.ifBlank { "Screen ${i + 1}" }))
