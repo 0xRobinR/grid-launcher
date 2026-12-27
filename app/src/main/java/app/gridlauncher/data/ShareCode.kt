@@ -57,6 +57,7 @@ object ShareCode {
         favorites = s.favorites.map(::portableKey),
         customOrder = if (s.sortMode == app.gridlauncher.domain.SortMode.CUSTOM) s.customOrder.map(::portableKey) else emptyList(),
         pinnedActions = s.pinnedActions.mapKeys { portableKey(it.key) },
+        iconSizes = s.iconSizes.mapKeys { portableKey(it.key) },
         pages = s.pages.map { portable(it, slots) },
     )
 
@@ -83,6 +84,7 @@ object ShareCode {
             favorites = s.favorites.mapNotNull(map),
             customOrder = s.customOrder.mapNotNull(map),
             pinnedActions = s.pinnedActions.mapNotNull { (k, v) -> map(k)?.let { it to v } }.toMap(),
+            iconSizes = s.iconSizes.mapNotNull { (k, v) -> map(k)?.let { it to IconSizes.clamp(v) } }.toMap(),
             pages = s.pages.map { localize(it, localKey) },
         )
     }

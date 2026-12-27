@@ -41,6 +41,7 @@ class SettingsRepository(context: Context) {
         val customOrder = stringPreferencesKey("custom_order")
         val launchCounts = stringPreferencesKey("launch_counts")
         val pinnedActions = stringPreferencesKey("pinned_actions")
+        val iconSizes = stringPreferencesKey("icon_sizes")
         val legacyWidgets = stringPreferencesKey("widgets")
         val legacyWidgetsInitialized = booleanPreferencesKey("widgets_initialized")
         val pages = stringPreferencesKey("pages")
@@ -98,6 +99,7 @@ class SettingsRepository(context: Context) {
             customOrder = Codec.decodeList(p[Keys.customOrder]),
             launchCounts = Codec.decodeCounts(p[Keys.launchCounts]),
             pinnedActions = Codec.decodePins(p[Keys.pinnedActions]),
+            iconSizes = Codec.decodeCounts(p[Keys.iconSizes]),
             pages = readPages(p),
             monitorEnabled = p[Keys.monitorEnabled] ?: false,
             utilitiesEnabled = p[Keys.utilitiesEnabled] ?: false,
@@ -207,6 +209,12 @@ class SettingsRepository(context: Context) {
     suspend fun setMonitorEnabled(value: Boolean) = update { p, _ -> p[Keys.monitorEnabled] = value }
 
     suspend fun setUtilitiesEnabled(value: Boolean) = update { p, _ -> p[Keys.utilitiesEnabled] = value }
+
+    suspend fun setIconSize(key: String, percent: Int) = update { p, s ->
+        p[Keys.iconSizes] = Codec.encodeCounts(IconSizes.set(s.iconSizes, key, percent))
+    }
+
+    suspend fun clearIconSizes() = update { p, _ -> p[Keys.iconSizes] = Codec.encodeCounts(emptyMap()) }
     suspend fun setAccentColor(argb: Int) = update { p, _ -> p[Keys.accentColor] = argb }
     suspend fun setWidgetCorner(dp: Float) = update { p, _ -> p[Keys.widgetCorner] = dp.coerceIn(0f, 36f) }
     suspend fun setWallpaperDim(value: Float) = update { p, _ -> p[Keys.wallpaperDim] = value.coerceIn(0f, 0.9f) }
@@ -231,6 +239,7 @@ class SettingsRepository(context: Context) {
         p[Keys.customOrder] = Codec.encodeList(s.customOrder)
         p[Keys.launchCounts] = Codec.encodeCounts(s.launchCounts)
         p[Keys.pinnedActions] = Codec.encodePins(s.pinnedActions)
+        p[Keys.iconSizes] = Codec.encodeCounts(s.iconSizes)
         if (s.pages.isNotEmpty()) p[Keys.pages] = Codec.encodePages(s.pages)
         p[Keys.monitorEnabled] = s.monitorEnabled
         p[Keys.utilitiesEnabled] = s.utilitiesEnabled

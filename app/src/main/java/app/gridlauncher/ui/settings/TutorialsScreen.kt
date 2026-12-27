@@ -53,7 +53,7 @@ private enum class Art { QUICK_ACTIONS, APP_MENU, EDIT_MODE, MOVE_APPS, MOVE_RES
 
 private val LESSONS = listOf(
     Lesson(Art.QUICK_ACTIONS, "Quick actions", "The buttons under an app open its shortcuts straight away: Selfie under Camera, Compose under Mail. Choose none, one or two in Settings."),
-    Lesson(Art.APP_MENU, "Long-press an app", "Hold an app for all its shortcuts, pins, favorites, folders, app info, hide and uninstall."),
+    Lesson(Art.APP_MENU, "Long-press an app", "Hold an app for all its shortcuts, pins, favorites, folders, its own icon size, app info, hide and uninstall."),
     Lesson(Art.EDIT_MODE, "Edit a screen", "Long-press empty space or a widget. The screen opens in edit mode, with Add widget, Screen, Wallpaper and Settings at the bottom."),
     Lesson(Art.MOVE_APPS, "Move apps", "In edit mode, hold an app for a moment, then drag it where you want it. The others slide out of the way, and the grid scrolls when you reach the top or bottom. On the all-apps screen this switches the order to Custom."),
     Lesson(Art.MOVE_RESIZE, "Move and resize widgets", "In edit mode, drag a widget to move it, and pull a corner to resize it. Every widget resizes both ways. It snaps to edges, the center and other widgets."),

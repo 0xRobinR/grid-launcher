@@ -26,6 +26,7 @@ object Backup {
         .put("customOrder", JSONArray(Codec.encodeList(s.customOrder)))
         .put("launchCounts", JSONObject(Codec.encodeCounts(s.launchCounts)))
         .put("pinnedActions", JSONObject(Codec.encodePins(s.pinnedActions)))
+        .put("iconSizes", JSONObject(Codec.encodeCounts(s.iconSizes)))
         .put("pages", JSONArray(Codec.encodePages(s.pages)))
         .put("monitorEnabled", s.monitorEnabled)
         .put("utilitiesEnabled", s.utilitiesEnabled)
@@ -80,6 +81,7 @@ object Backup {
             customOrder = Codec.decodeList(o.optJSONArray("customOrder")?.toString()),
             launchCounts = Codec.decodeCounts(o.optJSONObject("launchCounts")?.toString()),
             pinnedActions = Codec.decodePins(o.optJSONObject("pinnedActions")?.toString()),
+            iconSizes = Codec.decodeCounts(o.optJSONObject("iconSizes")?.toString()).mapValues { IconSizes.clamp(it.value) },
             pages = pages,
             monitorEnabled = o.optBoolean("monitorEnabled", d.monitorEnabled),
             utilitiesEnabled = o.optBoolean("utilitiesEnabled", d.utilitiesEnabled),

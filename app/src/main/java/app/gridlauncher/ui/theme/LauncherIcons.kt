@@ -42,6 +42,7 @@ object LauncherIcons {
     val Drag = stroke("drag", "M9 6h.01 M15 6h.01 M9 12h.01 M15 12h.01 M9 18h.01 M15 18h.01", width = 2.6f)
     val Screens = stroke("screens", "M7 4h10v16H7z M3 7v10 M21 7v10")
     val Pulse = stroke("pulse", "M3 12h4l2-5 4 10 2-5h6")
+    val Resize = stroke("resize", "M14 4h6v6 M20 4l-7 7 M10 20H4v-6 M4 20l7-7")
     val Tools = stroke("tools", "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M17 14v6 M14 17h6")
     val Torch = stroke("torch", "M8 3h8v4l-2 3v11h-4V10L8 7z M8 7h8 M12 13v2")
     val Wifi = stroke("wifi", "M2.5 9a14 14 0 0 1 19 0 M5.5 12.5a9.5 9.5 0 0 1 13 0 M8.5 16a5 5 0 0 1 7 0 M12 19.5h.01", width = 2f)

@@ -1,5 +1,16 @@
 package app.gridlauncher.ui.home
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import kotlin.math.roundToInt
+import app.gridlauncher.data.IconSizes
 import android.content.pm.ShortcutInfo
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -166,8 +177,13 @@ fun AppGridCell(
     val available = remember(shortcuts) { shortcuts.map { it.id } }
     val chipIds = QuickActions.resolve(available, settings.pinnedActions[app.key], settings.quickActionCount)
     val chips = chipIds.mapNotNull { id -> shortcuts.firstOrNull { it.id == id } }
+    val percent = IconSizes.of(settings.iconSizes, app.key)
+    var sizing by remember { mutableStateOf(false) }
 
-    Box {
+    BoxWithConstraints {
+        val baseDp = settings.gridSize.iconDp.toFloat()
+        val maxDp = (maxWidth - 8.dp).value
+        val tileDp = IconSizes.scaled(baseDp, percent, maxDp).dp
         Column(
             Modifier.fillMaxWidth().alpha(if (ctx.editing && !movable) 0.32f else 1f),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -196,7 +212,7 @@ fun AppGridCell(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                BadgedTile(app, ctx, settings.gridSize.iconDp.dp, Modifier.trackLaunchSource(source))
+                BadgedTile(app, ctx, tileDp, Modifier.trackLaunchSource(source))
                 if (settings.showLabels) {
                     Text(
                         app.label,
@@ -227,8 +243,84 @@ fun AppGridCell(
             ctx = ctx,
             shortcuts = shortcuts,
             pinnedIds = chipIds,
+            onIconSize = { sizing = true },
         )
+        if (sizing) {
+            IconSizeDialog(app, ctx, baseDp, maxDp) { sizing = false }
+        }
     }
+}
+
+@Composable
+private fun IconSizeDialog(app: AppEntry, ctx: CellContext, baseDp: Float, maxDp: Float, onDismiss: () -> Unit) {
+    val vm = ctx.vm
+    var value by remember { mutableFloatStateOf(IconSizes.of(ctx.settings.iconSizes, app.key).toFloat()) }
+    val percent = IconSizes.clamp(value.roundToInt())
+    val previewDp = IconSizes.scaled(baseDp, percent, maxDp)
+    val icon = rememberAppIcon(vm, app, ctx.settings.themedIcons, IconSizes.scaled(baseDp, IconSizes.MAX, maxDp).dp, ctx.version)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Palette.Surface3,
+        titleContentColor = Palette.Fg,
+        textContentColor = Palette.FgSoft,
+        title = { Text("Icon size", fontSize = 18.sp, fontWeight = FontWeight.SemiBold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Only ${app.label} changes. The grid keeps its spacing.", fontSize = 13.sp)
+                Box(
+                    Modifier.fillMaxWidth().height(IconSizes.scaled(baseDp, IconSizes.MAX, maxDp).dp + 16.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AppTile(icon, previewDp.dp)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Smaller", fontSize = 12.sp, color = Palette.Muted)
+                    Text(
+                        "$percent%",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Palette.Fg,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text("Bigger", fontSize = 12.sp, color = Palette.Muted)
+                }
+                Slider(
+                    value = value,
+                    onValueChange = { value = it },
+                    onValueChangeFinished = { vm.setIconSize(app, percent) },
+                    valueRange = IconSizes.MIN.toFloat()..IconSizes.MAX.toFloat(),
+                    steps = (IconSizes.MAX - IconSizes.MIN) / IconSizes.STEP - 1,
+                    colors = SliderDefaults.colors(
+                        thumbColor = Palette.Accent,
+                        activeTrackColor = Palette.Accent,
+                        inactiveTrackColor = Palette.Line,
+                        activeTickColor = Palette.Ground.copy(alpha = 0.4f),
+                        inactiveTickColor = Palette.Subtle,
+                    ),
+                    modifier = Modifier.semantics { contentDescription = "Icon size for ${app.label}" },
+                )
+                if (previewDp < baseDp * percent / 100f - 0.5f) {
+                    Text("This is as big as it gets in this grid size.", fontSize = 12.sp, color = Palette.Muted)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                vm.setIconSize(app, percent)
+                onDismiss()
+            }) { Text("Done", color = Palette.Accent) }
+        },
+        dismissButton = {
+            TextButton(
+                enabled = percent != IconSizes.DEFAULT,
+                onClick = {
+                    value = IconSizes.DEFAULT.toFloat()
+                    vm.setIconSize(app, IconSizes.DEFAULT)
+                },
+            ) { Text("Reset", color = if (percent != IconSizes.DEFAULT) Palette.Fg else Palette.Subtle) }
+        },
+    )
 }
 
 @Composable
@@ -373,6 +465,7 @@ private fun AppMenu(
     ctx: CellContext,
     shortcuts: List<ShortcutInfo>,
     pinnedIds: List<String>,
+    onIconSize: (() -> Unit)? = null,
 ) {
     val vm = ctx.vm
     val settings = ctx.settings
@@ -501,6 +594,13 @@ private fun AppMenu(
             MenuAction("New folder", FolderIcon) {
                 onDismiss()
                 vm.newFolder(pageUid, app)
+            }
+        }
+        if (onIconSize != null) {
+            val sized = IconSizes.of(settings.iconSizes, app.key)
+            MenuAction(if (sized == IconSizes.DEFAULT) "Icon size" else "Icon size · $sized%", LauncherIcons.Resize) {
+                onDismiss()
+                onIconSize()
             }
         }
         val locked = app.key in settings.lockedApps

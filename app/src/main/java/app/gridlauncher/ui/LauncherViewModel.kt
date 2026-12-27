@@ -1067,6 +1067,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun setFontFamily(name: String) = viewModelScope.launch { store.setFontFamily(name) }
     fun setMonitorEnabled(value: Boolean) = viewModelScope.launch { store.setMonitorEnabled(value) }
     fun setUtilitiesEnabled(value: Boolean) = viewModelScope.launch { store.setUtilitiesEnabled(value) }
+    fun setIconSize(app: AppEntry, percent: Int) = viewModelScope.launch { store.setIconSize(app.key, percent) }
+    fun clearIconSizes() = viewModelScope.launch { store.clearIconSizes() }
     fun setNotificationDots(style: DotStyle) = viewModelScope.launch { store.setNotificationDots(style) }
     fun setNavStyle(style: app.gridlauncher.data.NavStyle) = viewModelScope.launch { store.setNavStyle(style) }
     fun setRecentsEnabled(value: Boolean) = viewModelScope.launch { store.setRecentsEnabled(value) }

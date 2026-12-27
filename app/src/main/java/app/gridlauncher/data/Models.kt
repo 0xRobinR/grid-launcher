@@ -193,6 +193,7 @@ data class LauncherSettings(
     val customOrder: List<String> = emptyList(),
     val launchCounts: Map<String, Int> = emptyMap(),
     val pinnedActions: Map<String, List<String>> = emptyMap(),
+    val iconSizes: Map<String, Int> = emptyMap(),
     val pages: List<LauncherPage> = emptyList(),
     val monitorEnabled: Boolean = false,
     val utilitiesEnabled: Boolean = false,

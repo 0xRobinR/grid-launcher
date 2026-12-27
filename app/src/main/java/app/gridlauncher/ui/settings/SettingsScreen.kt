@@ -182,6 +182,14 @@ fun SettingsScreen(vm: LauncherViewModel, settings: LauncherSettings) {
                         selected = settings.sortMode,
                         onSelect = vm::setSortMode,
                     )
+                    if (settings.iconSizes.isNotEmpty()) {
+                        RowDivider()
+                        NavRow(
+                            "Reset icon sizes",
+                            value = "${settings.iconSizes.size}",
+                            hint = "Apps you resized from their long-press menu go back to the grid size",
+                        ) { vm.clearIconSizes() }
+                    }
                     if (settings.sortMode == SortMode.CUSTOM) {
                         RowDivider()
                         NavRow("Arrange apps", value = null, hint = "Drag apps into your own order") {

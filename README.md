@@ -95,6 +95,8 @@ Everything else follows the same rule: **fewer things on screen, each one doing 
   ones you like.
 - **Drag apps into place:** in edit mode, hold an app and drag it. The others slide aside, and the
   grid scrolls at the edges. Works on every screen, folders included.
+- **Size any icon on its own:** hold an app › **Icon size**, and slide it from 50% to 160%. The grid
+  keeps its spacing, and Settings can reset them all.
 - **A Utilities screen:** Phone, Contacts, Camera, Clock and the other everyday apps on one screen,
   with a flashlight switch. Opt in from Settings. [More below.](#utilities-screen)
 - **Folders, notification dots and a recents row**, all optional.
@@ -244,7 +246,7 @@ hot or storage runs low. It only runs while you're looking at it.
     <td align="center"><img src="docs/designs/41-tight-bottom-back.png" alt="Before and after: a home with three apps that no longer has empty space to scroll, and Back going from screen 3 to the first screen"><br><b>Tidy home, Back</b><br><sub>No empty scroll; Back to the start</sub></td>
     <td align="center"><img src="docs/designs/42-drag-apps.png" alt="Edit mode with Camera lifted and dragged into a new spot while the other apps slide aside"><br><b>Drag apps</b><br><sub>Hold, drag, drop</sub></td>
     <td align="center"><img src="docs/designs/43-utilities.png" alt="The Utilities screen: a flashlight switch and quick panels above a grid of everyday apps"><br><b>Utilities screen</b><br><sub>Everyday apps, one swipe away</sub></td>
-    <td align="center"></td>
+    <td align="center"><img src="docs/designs/44-icon-size.png" alt="The Icon size dialog with a slider at 130% over a home grid where Camera is drawn larger than the other apps"><br><b>Icon size</b><br><sub>One app, any size</sub></td>
   </tr>
 </table>
 

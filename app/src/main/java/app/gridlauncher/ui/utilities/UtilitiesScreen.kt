@@ -12,6 +12,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -51,10 +52,12 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.gridlauncher.data.IconSizes
 import app.gridlauncher.data.LauncherSettings
 import app.gridlauncher.data.Utilities
 import app.gridlauncher.data.UtilityApp
@@ -146,30 +149,33 @@ fun UtilitiesScreen(vm: LauncherViewModel, settings: LauncherSettings) {
 }
 
 @Composable
-private fun UtilityCell(vm: LauncherViewModel, entry: UtilityApp, settings: LauncherSettings, size: androidx.compose.ui.unit.Dp, version: Int) {
-    val icon = rememberAppIcon(vm, entry.app, settings.themedIcons, size, version)
+private fun UtilityCell(vm: LauncherViewModel, entry: UtilityApp, settings: LauncherSettings, size: Dp, version: Int) {
     val name = entry.utility.label
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(role = Role.Button, onClickLabel = "Open ${entry.app.label}") { vm.launch(entry.app, null, null) }
-            .semantics { contentDescription = if (name == entry.app.label) name else "$name, ${entry.app.label}" }
-            .padding(vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        AppTile(icon, size)
-        if (settings.showLabels) {
-            Text(
-                name,
-                fontSize = settings.gridSize.labelSp.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
-            )
+    BoxWithConstraints {
+        val tile = IconSizes.scaled(size.value, IconSizes.of(settings.iconSizes, entry.app.key), (maxWidth - 8.dp).value).dp
+        val icon = rememberAppIcon(vm, entry.app, settings.themedIcons, tile, version)
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .clickable(role = Role.Button, onClickLabel = "Open ${entry.app.label}") { vm.launch(entry.app, null, null) }
+                .semantics { contentDescription = if (name == entry.app.label) name else "$name, ${entry.app.label}" }
+                .padding(vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            AppTile(icon, tile)
+            if (settings.showLabels) {
+                Text(
+                    name,
+                    fontSize = settings.gridSize.labelSp.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+                )
+            }
         }
     }
 }
