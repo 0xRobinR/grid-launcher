@@ -373,7 +373,13 @@ you use the feature that needs it.
 
 ## Get started
 
-### Install on your phone
+### Download
+
+Get the latest APK from [Releases](https://github.com/0xRobinR/grid-launcher/releases/latest) and open
+it on your phone (Android 10 or newer). Allow installs from your browser or file app if asked, then
+choose Grid Launcher in **Settings › Apps › Default apps › Home app**.
+
+### Build and install it yourself
 
 You'll need **Android Studio** (it includes Java, the Android SDK and `adb`) and a phone running
 Android 10 or newer.
@@ -401,7 +407,9 @@ Requires JDK 17 or newer and the Android SDK with platform 36.
 ./gradlew :app:lintDebug            # Android lint
 ```
 
-The release build is minified but unsigned. Add your own signing config before publishing.
+The release build is minified. To sign it, put a `keystore.properties` file in the project root
+(`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) and run `./gradlew :app:assembleRelease`.
+The file and keystores are git-ignored; without the file the release APK is unsigned.
 
 ---
 
