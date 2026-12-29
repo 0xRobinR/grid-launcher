@@ -1,5 +1,6 @@
 package app.gridlauncher.ui.home
 
+import app.gridlauncher.ui.components.SkeletonLine
 import android.Manifest
 import android.content.BroadcastReceiver
 import android.content.ContentUris
@@ -389,7 +390,12 @@ fun AgendaWidget(interactive: Boolean, onLongPress: () -> Unit) {
                         )
                     }
                 }
-                events == null -> Text("Loading…", fontSize = 13.sp, color = Palette.Muted)
+                events == null -> Column(
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.semantics { contentDescription = "Loading events" },
+                ) {
+                    listOf(0.7f, 0.45f, 0.6f).forEach { SkeletonLine(it) }
+                }
                 events!!.isEmpty() -> Text("Nothing else today or tomorrow.", fontSize = 13.sp, color = Palette.Muted)
                 else -> BoxWithConstraints(Modifier.fillMaxSize()) {
                     val fit = (maxHeight.value / 40f).toInt().coerceAtLeast(1)

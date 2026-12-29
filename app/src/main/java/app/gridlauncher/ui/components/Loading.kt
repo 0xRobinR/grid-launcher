@@ -1,5 +1,9 @@
 package app.gridlauncher.ui.components
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -92,4 +96,16 @@ fun WidgetLoader(shape: Shape, modifier: Modifier = Modifier, slowLabel: String 
             }
         }
     }
+}
+
+@Composable
+fun SkeletonLine(widthFraction: Float, modifier: Modifier = Modifier, height: Dp = 12.dp) {
+    Box(
+        modifier
+            .fillMaxWidth(widthFraction)
+            .height(height)
+            .clip(RoundedCornerShape(height / 2))
+            .background(Palette.Surface2)
+            .shimmer(),
+    )
 }
