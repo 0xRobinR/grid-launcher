@@ -41,6 +41,7 @@ import app.gridlauncher.data.ImageShape
 import app.gridlauncher.data.ImageStore
 import app.gridlauncher.ui.theme.LauncherIcons
 import app.gridlauncher.ui.theme.LocalWidgetCorner
+import app.gridlauncher.ui.components.WidgetLoader
 import app.gridlauncher.ui.theme.Palette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -52,14 +53,16 @@ import kotlin.math.sin
 @Composable
 fun ImageWidget(path: String, shape: ImageShape, interactive: Boolean, onLongPress: () -> Unit) {
     val context = LocalContext.current
-    val bitmap by produceState<ImageBitmap?>(null, path) {
-        value = if (path.isEmpty()) {
-            null
-        } else {
-            withContext(Dispatchers.IO) {
-                runCatching { BitmapFactory.decodeFile(ImageStore.file(context, path).path)?.asImageBitmap() }.getOrNull()
-            }
+    val photo by produceState<PhotoState>(if (path.isEmpty()) PhotoState.Missing else PhotoState.Loading, path) {
+        if (path.isEmpty()) {
+            value = PhotoState.Missing
+            return@produceState
         }
+        value = PhotoState.Loading
+        val image = withContext(Dispatchers.IO) {
+            runCatching { BitmapFactory.decodeFile(ImageStore.file(context, path).path)?.asImageBitmap() }.getOrNull()
+        }
+        value = if (image != null) PhotoState.Ready(image) else PhotoState.Missing
     }
     val outline = rememberShapeFor(shape)
     Box(
@@ -71,9 +74,11 @@ fun ImageWidget(path: String, shape: ImageShape, interactive: Boolean, onLongPre
             .semantics { contentDescription = "Photo" },
         contentAlignment = Alignment.Center,
     ) {
-        val image = bitmap
-        if (image != null) {
-            Image(image, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        val state = photo
+        if (state is PhotoState.Ready) {
+            Image(state.image, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        } else if (state is PhotoState.Loading) {
+            WidgetLoader(outline)
         } else {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(12.dp)) {
                 Icon(LauncherIcons.Wallpaper, contentDescription = null, tint = Palette.Muted, modifier = Modifier.size(24.dp))
@@ -86,6 +91,12 @@ fun ImageWidget(path: String, shape: ImageShape, interactive: Boolean, onLongPre
             }
         }
     }
+}
+
+private sealed interface PhotoState {
+    data object Loading : PhotoState
+    data object Missing : PhotoState
+    class Ready(val image: ImageBitmap) : PhotoState
 }
 
 fun ImageShape.toShape(corner: Dp): Shape = when (this) {
