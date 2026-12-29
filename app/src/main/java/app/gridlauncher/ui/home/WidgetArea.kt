@@ -1,5 +1,10 @@
 package app.gridlauncher.ui.home
 
+import app.gridlauncher.ui.components.WidgetLoader
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedVisibility
 import android.appwidget.AppWidgetProviderInfo
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -638,23 +643,33 @@ private fun AppWidget(
         return
     }
     val latestLongPress by rememberUpdatedState(onLongPress)
+    val corner = RoundedCornerShape(LocalWidgetCorner.current)
     key(appWidgetId) {
-        AndroidView(
-            factory = { context -> FrameLayout(context) },
-            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(LocalWidgetCorner.current)),
-            onRelease = { container -> container.removeAllViews() },
-            update = { container ->
-                if (hostView.parent !== container) {
-                    (hostView.parent as? ViewGroup)?.removeView(hostView)
-                    container.addView(
-                        hostView,
-                        FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
-                    )
-                }
-                hostView.onLongPress = { latestLongPress() }
-                if (!resizing) hostView.applySize(frame.width, frame.height)
-            },
-        )
+        Box(Modifier.fillMaxSize()) {
+            AndroidView(
+                factory = { context -> FrameLayout(context) },
+                modifier = Modifier.fillMaxSize().clip(corner),
+                onRelease = { container -> container.removeAllViews() },
+                update = { container ->
+                    if (hostView.parent !== container) {
+                        (hostView.parent as? ViewGroup)?.removeView(hostView)
+                        container.addView(
+                            hostView,
+                            FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
+                        )
+                    }
+                    hostView.onLongPress = { latestLongPress() }
+                    if (!resizing) hostView.applySize(frame.width, frame.height)
+                },
+            )
+            AnimatedVisibility(
+                visible = !hostView.hasContent,
+                enter = fadeIn(),
+                exit = fadeOut(tween(220)),
+            ) {
+                WidgetLoader(corner)
+            }
+        }
     }
 }
 

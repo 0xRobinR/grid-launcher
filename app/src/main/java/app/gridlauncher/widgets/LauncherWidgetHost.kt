@@ -10,6 +10,10 @@ import android.util.SizeF
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.ViewConfiguration
+import android.widget.RemoteViews
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import kotlin.math.hypot
 
 class LauncherWidgetHost(context: Context, hostId: Int) : AppWidgetHost(context, hostId) {
@@ -22,6 +26,13 @@ class LauncherWidgetHost(context: Context, hostId: Int) : AppWidgetHost(context,
 
 class LauncherWidgetHostView(context: Context) : AppWidgetHostView(context) {
     var onLongPress: (() -> Unit)? = null
+    var hasContent by mutableStateOf(false)
+        private set
+
+    override fun updateAppWidget(remoteViews: RemoteViews?) {
+        super.updateAppWidget(remoteViews)
+        if (remoteViews != null) hasContent = true
+    }
 
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private val longPressTimeout = ViewConfiguration.getLongPressTimeout().toLong()
