@@ -88,6 +88,8 @@ Everything else follows the same rule: **fewer things on screen, each one doing 
 - **A photo widget:** any picture, cut to Rounded, Oval, Arch, Scallop or Clover.
 - **Smart widgets, built in:** clock, battery, quick controls, up next, quick timer with a live
   countdown, quick note, day progress and text labels in any Google Font.
+- **Habits:** up to six daily ticks that reset each morning, with a streak count for each. Renaming
+  a habit keeps its streak, and nothing leaves the phone.
 
 ### 📱 Apps, one tap closer
 
