@@ -398,7 +398,16 @@ fun HomeScreen(vm: LauncherViewModel, settings: LauncherSettings, controller: Wi
     }
 
     val textWidget = editingText?.let { uid -> allPages.firstNotNullOfOrNull { p -> p.widgets.firstOrNull { it.uid == uid } } }
-    if (textWidget != null && textWidget.kind == WidgetKind.NOTE) {
+    if (textWidget != null && textWidget.kind == WidgetKind.HABITS) {
+        HabitEditorSheet(
+            initial = textWidget.habits,
+            onDismiss = vm::closeTextEditor,
+            onSave = { names ->
+                vm.updateHabits(textWidget.uid, names)
+                vm.closeTextEditor()
+            },
+        )
+    } else if (textWidget != null && textWidget.kind == WidgetKind.NOTE) {
         NoteEditorSheet(
             initial = textWidget.text?.text.orEmpty(),
             onDismiss = vm::closeTextEditor,
@@ -519,6 +528,7 @@ private fun PageContent(
             onMessage = vm::toast,
             onChangeImage = { uid -> vm.requestPhoto(uid) },
             onShape = vm::cycleImageShape,
+            onHabit = { uid, i -> vm.toggleHabit(uid, i) },
             onFillSlot = { w ->
                 val info = controller.findProvider(w.provider)
                 if (info == null) {

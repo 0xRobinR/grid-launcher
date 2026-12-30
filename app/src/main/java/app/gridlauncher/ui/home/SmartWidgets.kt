@@ -101,7 +101,7 @@ private val Charge = Color(0xFF8FD6A8)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun SmartCard(
+internal fun SmartCard(
     interactive: Boolean,
     onLongPress: () -> Unit,
     onClick: (() -> Unit)? = null,
@@ -122,7 +122,7 @@ private fun SmartCard(
 }
 
 @Composable
-private fun CardLabel(text: String) {
+internal fun CardLabel(text: String) {
     Text(text.uppercase(), fontSize = 10.sp, letterSpacing = 0.12.em, color = Palette.Muted, maxLines = 1)
 }
 

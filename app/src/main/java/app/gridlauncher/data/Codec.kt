@@ -83,6 +83,7 @@ object Codec {
                         if (w.board.isNotEmpty()) o.put("board", w.board)
                         if (w.provider.isNotEmpty()) o.put("prov", w.provider)
                         if (w.label.isNotEmpty()) o.put("label", w.label)
+                        if (w.habits.isNotEmpty()) o.put("habits", encodeHabits(w.habits))
                     }
                     .also { o ->
                         if (w.timerEndsAt > 0) {
@@ -135,10 +136,25 @@ object Codec {
                     board = o.optString("board", ""),
                     provider = o.optString("prov", ""),
                     label = o.optString("label", ""),
+                    habits = o.optJSONArray("habits")?.let(::decodeHabits).orEmpty(),
                 )
             }
         }
     }
+
+    private fun encodeHabits(habits: List<Habit>): JSONArray = JSONArray().also { arr ->
+        habits.forEach { h ->
+            arr.put(JSONObject().put("name", h.name).put("done", JSONArray().also { d -> h.done.sorted().forEach { d.put(it) } }))
+        }
+    }
+
+    private fun decodeHabits(array: JSONArray): List<Habit> = (0 until array.length()).mapNotNull { i ->
+        val o = array.optJSONObject(i) ?: return@mapNotNull null
+        val name = o.optString("name", "").trim()
+        if (name.isEmpty()) return@mapNotNull null
+        val done = o.optJSONArray("done")
+        Habit(name, if (done == null) emptySet() else (0 until done.length()).mapTo(HashSet()) { done.optLong(it) })
+    }.take(Habits.MAX)
 
     private fun encodeText(t: TextSpec): JSONObject = JSONObject()
         .put("text", t.text)

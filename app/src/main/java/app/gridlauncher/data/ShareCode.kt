@@ -73,7 +73,7 @@ object ShareCode {
                 w
             }
         }.map { w ->
-            w.copy(appKey = if (w.appKey.isEmpty()) "" else portableKey(w.appKey), image = "", timerEndsAt = 0L, timerLengthMs = 0L)
+            w.copy(appKey = if (w.appKey.isEmpty()) "" else portableKey(w.appKey), image = "", timerEndsAt = 0L, timerLengthMs = 0L, habits = w.habits.map { it.copy(done = emptySet()) })
         },
         rule = p.rule.copy(wifiEnabled = false, wifiName = ""),
     )

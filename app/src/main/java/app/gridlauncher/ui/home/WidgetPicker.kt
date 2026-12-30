@@ -233,6 +233,7 @@ private val BUILT_INS = listOf(
     BuiltIn(WidgetKind.TIMER, "Quick timer", "5×1") { PreviewLines("1 · 5 · 10 · 25", "One-tap timers, in minutes", 20) },
     BuiltIn(WidgetKind.BATTERY, "Battery", "2×2") { PreviewLines("78%", "Charging · 31°C", 30) },
     BuiltIn(WidgetKind.NOTE, "Quick note", "5×2") { PreviewLines("Buy milk", "Tap to write, stays on the phone", 22) },
+    BuiltIn(WidgetKind.HABITS, "Habits", "5×2") { PreviewLines("Read · Walk · Water", "Daily ticks with streaks", 20) },
     BuiltIn(WidgetKind.PROGRESS, "Day progress", "5×2") {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             PreviewBar("Day", 0.43f)

@@ -366,6 +366,7 @@ private fun WidgetFrame(
             )
             WidgetKind.NOTE -> NoteWidget(widget.text?.text.orEmpty(), live, longPress) { actions.onEdit(uid) }
             WidgetKind.PROGRESS -> ProgressWidget(live, longPress)
+            WidgetKind.HABITS -> HabitsWidget(widget.habits, live, longPress, onToggle = { i -> actions.onHabit(uid, i) }) { actions.onEdit(uid) }
             WidgetKind.APP_WIDGET -> AppWidget(widget.appWidgetId, frame, resizing = active, controller) { onEnterEdit(uid) }
             WidgetKind.APP -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { appContent(widget) }
             WidgetKind.IMAGE -> ImageWidget(widget.image, widget.shape, interactive = live, onLongPress = longPress)
@@ -465,6 +466,7 @@ class WidgetActions(
     val onChangeImage: (String) -> Unit = {},
     val onShape: (String) -> Unit = {},
     val onFillSlot: (PlacedWidget) -> Unit = {},
+    val onHabit: (String, Int) -> Unit = { _, _ -> },
 )
 
 private const val HOLD_TO_PUSH_MS = 2_000L
@@ -507,7 +509,7 @@ private fun overlapsOf(uid: String, frame: WidgetBounds, base: Map<String, Widge
 
 @Composable
 private fun WidgetToolbar(widget: PlacedWidget, frame: WidgetBounds, areaWidth: Float, areaHeight: Float, actions: WidgetActions) {
-    val editable = widget.kind == WidgetKind.TEXT || widget.kind == WidgetKind.NOTE
+    val editable = widget.kind == WidgetKind.TEXT || widget.kind == WidgetKind.NOTE || widget.kind == WidgetKind.HABITS
     val photo = widget.kind == WidgetKind.IMAGE
     val slot = widget.kind == WidgetKind.WIDGET_SLOT
     val count = 5 + (if (editable) 1 else 0) + (if (photo) 2 else 0) + (if (slot) 1 else 0)

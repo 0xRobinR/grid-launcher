@@ -12,6 +12,7 @@ import android.widget.Toast
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import app.gridlauncher.data.Habits
 import app.gridlauncher.data.AppEntry
 import app.gridlauncher.data.LauncherPage
 import app.gridlauncher.data.LauncherSettings
@@ -407,7 +408,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             else -> null
         }
         val job = addWidget(kind, -1, w, h, text)
-        if (text != null) {
+        if (text != null || kind == WidgetKind.HABITS) {
             job.invokeOnCompletion { cause -> if (cause == null) _editingText.value = _selectedWidget.value }
         }
         return job
@@ -421,6 +422,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         WidgetKind.AGENDA -> widgetAreaWidthDp to 152f
         WidgetKind.NOTE -> widgetAreaWidthDp to 120f
         WidgetKind.PROGRESS -> widgetAreaWidthDp to 136f
+        WidgetKind.HABITS -> widgetAreaWidthDp to 168f
         WidgetKind.APP_WIDGET -> 200f to 100f
         WidgetKind.APP -> 120f to 140f
         WidgetKind.IMAGE -> 200f to 200f
@@ -901,6 +903,19 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun updateText(uid: String, spec: TextSpec) = viewModelScope.launch {
         store.updatePages { PageOps.updateWidget(it, uid) { w -> w.copy(text = spec) } }
+    }
+
+    fun updateHabits(uid: String, names: List<String>) = viewModelScope.launch {
+        store.updatePages { PageOps.updateWidget(it, uid) { w -> w.copy(habits = Habits.rename(w.habits, names)) } }
+    }
+
+    fun toggleHabit(uid: String, index: Int) = viewModelScope.launch {
+        val today = Habits.today()
+        store.updatePages {
+            PageOps.updateWidget(it, uid) { w ->
+                w.copy(habits = w.habits.mapIndexed { i, h -> if (i == index) Habits.toggle(h, today) else h })
+            }
+        }
     }
 
     private var sheetForNewPage: String? = null

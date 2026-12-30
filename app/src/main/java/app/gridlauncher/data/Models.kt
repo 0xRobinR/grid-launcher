@@ -34,6 +34,8 @@ enum class WidgetKind {
 
     PROGRESS,
 
+    HABITS,
+
     APP,
 
     IMAGE,
@@ -71,6 +73,7 @@ data class PlacedWidget(
     val board: String = "",
     val provider: String = "",
     val label: String = "",
+    val habits: List<Habit> = emptyList(),
 )
 
 data class Board(val uid: String, val afterRow: Int)
